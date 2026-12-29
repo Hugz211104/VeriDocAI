@@ -15,11 +15,51 @@
       "enabled": true
     }
   },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "DEMO_BANNER_ENABLED": "true",
+    "AUTH_PROVIDER": "supabase"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "vectorize": [
+    {
+      "binding": "VECTORIZE",
+      "index_name": "veridoc-ai-vectors"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "veridoc-ai-db",
       "database_id": "29e1d391-6d9d-4730-a9a3-6758b2bf9e6f"
     }
-  ]
+  ],
+  "env": {
+    "staging": {
+      "name": "veridoc-ai-staging",
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "DEMO_BANNER_ENABLED": "true",
+        "AUTH_PROVIDER": "supabase"
+      },
+      "ai": {
+        "binding": "AI"
+      },
+      "vectorize": [
+        {
+          "binding": "VECTORIZE",
+          "index_name": "veridoc-ai-vectors"
+        }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "veridoc-ai-db",
+          "database_id": "29e1d391-6d9d-4730-a9a3-6758b2bf9e6f"
+        }
+      ]
+    }
+  }
 }

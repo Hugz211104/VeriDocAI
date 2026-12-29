@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import {
   Activity,
   AlertTriangle,
@@ -6,6 +7,7 @@ import {
   CheckCircle2,
   FileSearch,
   Languages,
+  LogOut,
   MessageSquareText,
   Search,
   ShieldCheck,
@@ -16,6 +18,7 @@ import {
 } from 'lucide-react';
 import {
   api,
+  type AuthPublicConfig,
   type DocumentDetail,
   type DocumentSummary,
   type EvalFeedbackRecord,
@@ -24,12 +27,14 @@ import {
   type HealthInfo,
   type Organization,
   type RagCitation,
+  type UsageSummary,
   type UserRole,
   type WebhookDelivery,
 } from './lib/api';
 import { SplitViewInspector } from './components/SplitViewInspector';
 import { EvalAndWebhooksPanel } from './components/EvalAndWebhooksPanel';
 import { RagChatPanel } from './components/RagChatPanel';
+import { AuthGate } from './components/AuthGate';
 import { getInitialLang, MESSAGES, persistLang, type Lang } from './lib/i18n';
 
 type TabKey = 'documents' | 'rag' | 'eval';
@@ -40,9 +45,14 @@ export function App() {
   const t = MESSAGES[lang];
 
   const [health, setHealth] = useState<HealthInfo | null>(null);
+  const [authConfig, setAuthConfig] = useState<AuthPublicConfig | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [supabase, setSupabase] = useState<SupabaseClient | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+
   const [orgs, setOrgs] = useState<Organization[]>([]);
-  const [orgId, setOrgId] = useState('org-acme');
-  const [role, setRole] = useState<UserRole>('OWNER');
+  const [orgId, setOrgId] = useState<string>('');
+  const [usage, setUsage] = useState<UsageSummary | null>(null);
   const [tab, setTab] = useState<TabKey>('documents');
   const [filter, setFilter] = useState<FilterKey>('ALL');
   const [searchQ, setSearchQ] = useState('');
@@ -65,20 +75,78 @@ export function App() {
   const [notice, setNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    persistLang(lang);
+    document.documentElement.lang = lang;
+    document.title = t.pageTitle;
+  }, [lang, t.pageTitle]);
+
+  useEffect(() => {
+    void api.health().then(setHealth).catch(() => setHealth(null));
+    void api
+      .authConfig()
+      .then((cfg) => {
+        setAuthConfig(cfg);
+        if (cfg.configured && cfg.supabase_url && cfg.supabase_anon_key) {
+          const client = createClient(cfg.supabase_url, cfg.supabase_anon_key);
+          setSupabase(client);
+          void client.auth.getSession().then(({ data }) => {
+            setSession(data.session ?? null);
+            setAuthReady(true);
+          });
+          client.auth.onAuthStateChange((_ev, nextSession) => {
+            setSession(nextSession);
+          });
+        } else {
+          setAuthReady(true);
+        }
+      })
+      .catch(() => {
+        setAuthReady(true);
+      });
+  }, []);
+
+  const accessToken = session?.access_token ?? '';
+  const activeOrg = useMemo(() => orgs.find((o) => o.id === orgId) ?? orgs[0] ?? null, [orgs, orgId]);
+  const role: UserRole = activeOrg?.role ?? 'VIEWER';
+
+  // Fetch authenticated user's organizations (server-scoped via org_memberships)
+  useEffect(() => {
+    if (!accessToken) {
+      setOrgs([]);
+      setOrgId('');
+      setDocs([]);
+      setDetail(null);
+      return;
+    }
+    void api
+      .orgs(accessToken)
+      .then((list) => {
+        setOrgs(list);
+        if (list[0]) setOrgId((prev) => (list.some((o) => o.id === prev) ? prev : list[0]!.id));
+      })
+      .catch((err) => {
+        setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.loadWorkspaceError });
+      });
+  }, [accessToken, t.notices.loadWorkspaceError]);
+
   const loadWorkspace = useCallback(
     async (targetOrg = orgId, targetRole = role) => {
-      const ctx = { orgId: targetOrg, role: targetRole };
+      if (!accessToken || !targetOrg) return;
+      const ctx = { accessToken, orgId: targetOrg };
       try {
-        const [docList, summary, fbList, whList] = await Promise.all([
+        const [docList, summary, fbList, whList, usageInfo] = await Promise.all([
           api.listDocuments(ctx),
           api.evalSummary(ctx),
           api.evalFeedback(ctx),
           targetRole === 'VIEWER' ? Promise.resolve([]) : api.webhookDeliveries(ctx),
+          api.usage(ctx),
         ]);
         setDocs(docList);
         setEvalSummary(summary);
         setFeedback(fbList);
         setDeliveries(whList);
+        setUsage(usageInfo);
         if (docList.length > 0) {
           const keep = docList.some((d) => d.id === selectedId) ? selectedId! : docList[0]!.id;
           setSelectedId(keep);
@@ -94,30 +162,15 @@ export function App() {
         });
       }
     },
-    [orgId, role, selectedId, t.notices.loadWorkspaceError],
+    [accessToken, orgId, role, selectedId, t.notices.loadWorkspaceError],
   );
 
   useEffect(() => {
-    persistLang(lang);
-    document.documentElement.lang = lang;
-    document.title = t.pageTitle;
-  }, [lang, t.pageTitle]);
-
-  useEffect(() => {
-    void api.health().then(setHealth).catch(() => setHealth(null));
-    void api
-      .orgs()
-      .then((list) => {
-        setOrgs(list);
-        if (list[0]) setOrgId(list[0].id);
-      })
-      .catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    void loadWorkspace(orgId, role);
+    if (accessToken && orgId) {
+      void loadWorkspace(orgId, role);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orgId, role]);
+  }, [accessToken, orgId, role]);
 
   const filteredDocs = useMemo(() => {
     const q = searchQ.trim().toLowerCase();
@@ -132,15 +185,13 @@ export function App() {
   }, [docs, filter, searchQ]);
 
   const selectDoc = async (docId: string) => {
+    if (!accessToken || !orgId) return;
     setSelectedId(docId);
     setNotice(null);
     try {
-      setDetail(await api.getDocument({ orgId, role }, docId));
+      setDetail(await api.getDocument({ accessToken, orgId }, docId));
     } catch (err) {
-      setNotice({
-        tone: 'err',
-        text: err instanceof Error ? err.message : t.notices.loadDocError,
-      });
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.loadDocError });
     }
   };
 
@@ -158,11 +209,11 @@ export function App() {
   };
 
   const handleUpload = async (file: File | undefined) => {
-    if (!file || role === 'VIEWER') return;
+    if (!file || role === 'VIEWER' || !accessToken || !orgId) return;
     setBusy(true);
     setNotice(null);
     try {
-      const created = await api.uploadDocument({ orgId, role }, file);
+      const created = await api.uploadDocument({ accessToken, orgId }, file);
       setNotice({
         tone: 'ok',
         text: t.notices.processed(
@@ -184,11 +235,11 @@ export function App() {
   };
 
   const handleSave = async (extracted: ExtractedInvoice) => {
-    if (!detail) return;
+    if (!detail || !accessToken || !orgId) return;
     setBusy(true);
     setNotice(null);
     try {
-      const updated = await api.updateExtraction({ orgId, role }, detail.id, extracted);
+      const updated = await api.updateExtraction({ accessToken, orgId }, detail.id, extracted);
       setDetail(updated);
       await loadWorkspace(orgId, role);
       setNotice({
@@ -203,16 +254,20 @@ export function App() {
   };
 
   const handleApprove = async (forceOverride: boolean) => {
-    if (!detail) return;
+    if (!detail || !accessToken || !orgId) return;
     setBusy(true);
     setNotice(null);
     try {
-      const res = await api.approveDocument({ orgId, role }, detail.id, forceOverride);
+      const res = await api.approveDocument({ accessToken, orgId }, detail.id, forceOverride);
       setDetail(res.document);
       await loadWorkspace(orgId, role);
       setNotice({
         tone: 'ok',
-        text: t.notices.approved(res.document.filename, res.webhook_delivery.id),
+        text: t.notices.approved(
+          res.document.filename,
+          res.webhook_delivery.status,
+          res.webhook_delivery.http_status,
+        ),
       });
     } catch (err) {
       setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.approveFailed });
@@ -221,12 +276,28 @@ export function App() {
     }
   };
 
-  const handleRetry = async () => {
-    if (!detail) return;
+  const handleReopen = async (reason: string) => {
+    if (!detail || !accessToken || !orgId) return;
     setBusy(true);
     setNotice(null);
     try {
-      const updated = await api.retryDocument({ orgId, role }, detail.id);
+      const updated = await api.reopenDocument({ accessToken, orgId }, detail.id, reason);
+      setDetail(updated);
+      await loadWorkspace(orgId, role);
+      setNotice({ tone: 'ok', text: t.notices.reopened(updated.filename) });
+    } catch (err) {
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.reopenFailed });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRetry = async () => {
+    if (!detail || !accessToken || !orgId) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const updated = await api.retryDocument({ accessToken, orgId }, detail.id);
       setDetail(updated);
       await loadWorkspace(orgId, role);
       setNotice({ tone: 'ok', text: t.notices.retried(updated.filename) });
@@ -238,11 +309,11 @@ export function App() {
   };
 
   const handleDelete = async (docId: string, filename: string) => {
-    if (!window.confirm(t.confirmDelete(filename))) return;
+    if (!accessToken || !orgId || !window.confirm(t.confirmDelete(filename))) return;
     setBusy(true);
     setNotice(null);
     try {
-      await api.deleteDocument({ orgId, role }, docId);
+      await api.deleteDocument({ accessToken, orgId }, docId);
       setNotice({ tone: 'ok', text: t.notices.deleted(filename) });
       if (selectedId === docId) setSelectedId(null);
       await loadWorkspace(orgId, role);
@@ -254,14 +325,15 @@ export function App() {
   };
 
   const handleReplay = async (deliveryId: string) => {
+    if (!accessToken || !orgId) return;
     setBusy(true);
     setNotice(null);
     try {
-      const replayed = await api.replayWebhook({ orgId, role }, deliveryId);
+      const replayed = await api.replayWebhook({ accessToken, orgId }, deliveryId);
       await loadWorkspace(orgId, role);
       setNotice({
         tone: 'ok',
-        text: t.notices.replayed(replayed.id, replayed.attempts),
+        text: t.notices.replayed(replayed.id, replayed.status, replayed.http_status, replayed.attempts),
       });
     } catch (err) {
       setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.replayFailed });
@@ -270,12 +342,36 @@ export function App() {
     }
   };
 
+  const handleSaveWebhookUrl = async (webhookUrl: string | null) => {
+    if (!accessToken || !orgId) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await api.updateOrgSettings({ accessToken, orgId }, webhookUrl);
+      setOrgs((prev) =>
+        prev.map((o) => (o.id === orgId ? { ...o, webhook_url: res.webhook_url } : o)),
+      );
+      setNotice({ tone: 'ok', text: t.notices.webhookSaved });
+    } catch (err) {
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.webhookSaveFailed });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (supabase) await supabase.auth.signOut();
+    setSession(null);
+  };
+
+  const showDemoBanner = authConfig?.demo_banner_enabled !== false;
+
   return (
     <div
       className="min-h-screen bg-brand-bg text-brand-ink"
       onDragOver={(e) => {
         e.preventDefault();
-        if (role !== 'VIEWER') setDragActive(true);
+        if (session && role !== 'VIEWER') setDragActive(true);
       }}
       onDragLeave={(e) => {
         if (e.currentTarget === e.target) setDragActive(false);
@@ -283,9 +379,22 @@ export function App() {
       onDrop={(e) => {
         e.preventDefault();
         setDragActive(false);
-        void handleUpload(e.dataTransfer.files?.[0]);
+        if (session) void handleUpload(e.dataTransfer.files?.[0]);
       }}
     >
+      {/* Phase 0: Mandatory Demo Data Warning Banner */}
+      {showDemoBanner && (
+        <div
+          role="alert"
+          className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs font-semibold text-amber-950"
+        >
+          <span className="inline-flex items-center justify-center gap-1.5">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+            {t.demoBanner}
+          </span>
+        </div>
+      )}
+
       {dragActive && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-ink/40 backdrop-blur-xs">
           <div className="rounded-2xl border-2 border-dashed border-brand-primary bg-white px-10 py-8 text-center shadow-xl">
@@ -310,48 +419,41 @@ export function App() {
                   VeriDoc AI
                 </h1>
                 <span className="rounded bg-violet-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-brand-primary">
-                  M2 · RAG LIVE
+                  {health?.vectorize_enabled ? 'AI · VECTORIZE' : 'WORKERS EDGE'}
                 </span>
               </div>
-              <p className="text-[11px] text-brand-muted-ink">
-                {t.subtitle}
-              </p>
+              <p className="text-[11px] text-brand-muted-ink">{t.subtitle}</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5 rounded-lg border border-brand-border bg-brand-bg px-2.5 py-1.5 text-xs">
-              <Building2 className="h-3.5 w-3.5 text-brand-primary" aria-hidden="true" />
-              <select
-                aria-label={t.selectOrgAria}
-                value={orgId}
-                onChange={(e) => {
-                  setSelectedId(null);
-                  setOrgId(e.target.value);
-                }}
-                className="bg-transparent text-xs font-semibold text-brand-ink focus:outline-none"
-              >
-                {orgs.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {session && orgs.length > 0 && (
+              <>
+                <label className="flex items-center gap-1.5 rounded-lg border border-brand-border bg-brand-bg px-2.5 py-1.5 text-xs">
+                  <Building2 className="h-3.5 w-3.5 text-brand-primary" aria-hidden="true" />
+                  <select
+                    aria-label={t.selectOrgAria}
+                    value={orgId}
+                    onChange={(e) => {
+                      setSelectedId(null);
+                      setOrgId(e.target.value);
+                    }}
+                    className="bg-transparent text-xs font-semibold text-brand-ink focus:outline-none"
+                  >
+                    {orgs.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-            <label className="flex items-center gap-1.5 rounded-lg border border-brand-border bg-brand-bg px-2.5 py-1.5 text-xs">
-              <ShieldCheck className="h-3.5 w-3.5 text-brand-accent-strong" aria-hidden="true" />
-              <select
-                aria-label={t.selectRoleAria}
-                value={role}
-                onChange={(e) => setRole(e.target.value as UserRole)}
-                className="bg-transparent font-mono text-xs font-semibold text-brand-ink focus:outline-none"
-              >
-                <option value="OWNER">OWNER</option>
-                <option value="REVIEWER">REVIEWER</option>
-                <option value="VIEWER">VIEWER</option>
-              </select>
-            </label>
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-brand-border bg-brand-bg px-2.5 py-1.5 font-mono text-xs font-semibold text-brand-ink">
+                  <ShieldCheck className="h-3.5 w-3.5 text-brand-accent-strong" aria-hidden="true" />
+                  {role}
+                </span>
+              </>
+            )}
 
             <button
               type="button"
@@ -363,242 +465,257 @@ export function App() {
               <Languages className="h-3.5 w-3.5 text-brand-primary" aria-hidden="true" />
               <span
                 className={`rounded-md px-1.5 py-1 transition-colors ${
-                  lang === 'en'
-                    ? 'bg-brand-primary text-white'
-                    : 'text-brand-muted-ink'
+                  lang === 'en' ? 'bg-brand-primary text-white' : 'text-brand-muted-ink'
                 }`}
               >
                 EN
               </span>
               <span
                 className={`rounded-md px-1.5 py-1 transition-colors ${
-                  lang === 'vi'
-                    ? 'bg-brand-primary text-white'
-                    : 'text-brand-muted-ink'
+                  lang === 'vi' ? 'bg-brand-primary text-white' : 'text-brand-muted-ink'
                 }`}
               >
                 VI
               </span>
             </button>
 
-            <span className="hidden rounded-full border border-brand-border bg-brand-muted px-2.5 py-1 font-mono text-[10px] font-medium text-brand-muted-ink md:inline-flex">
-              {health ? health.extractor_mode : t.apiOffline}
-            </span>
+            {session && (
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-brand-border bg-white px-2.5 py-1.5 text-xs font-medium text-brand-muted-ink transition-colors hover:border-red-300 hover:text-red-700"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.signOut}
+              </button>
+            )}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
-        {/* Primary Tabs & Upload CTA */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav
-            aria-label={t.workspaceViewsAria}
-            className="flex flex-wrap items-center gap-1 rounded-xl border border-brand-border bg-white p-1 shadow-sm"
-          >
-            {(
-              [
-                ['documents', t.tabs.documents, FileSearch],
-                ['rag', t.tabs.rag, MessageSquareText],
-                ['eval', t.tabs.eval(feedback.length + deliveries.length), Activity],
-              ] as const
-            ).map(([key, label, Icon]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setTab(key)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-                  tab === key
-                    ? 'bg-brand-primary text-white'
-                    : 'text-brand-muted-ink hover:bg-brand-bg hover:text-brand-ink'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                {label}
-              </button>
-            ))}
-          </nav>
-
-          <div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".pdf,.txt,.md"
-              className="hidden"
-              onChange={(e) => void handleUpload(e.target.files?.[0])}
-            />
-            <button
-              type="button"
-              disabled={busy || role === 'VIEWER'}
-              onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent-strong px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:opacity-90 disabled:opacity-40"
-            >
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              {busy ? t.processing : t.upload}
-            </button>
-          </div>
+      {!authReady ? (
+        <div className="py-20 text-center font-mono text-xs text-brand-muted-ink">
+          {t.auth.loadingSession}
         </div>
+      ) : !session ? (
+        <AuthGate lang={lang} config={authConfig} supabase={supabase} />
+      ) : (
+        <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+          {/* Primary Tabs & Upload CTA */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <nav
+              aria-label={t.workspaceViewsAria}
+              className="flex flex-wrap items-center gap-1 rounded-xl border border-brand-border bg-white p-1 shadow-sm"
+            >
+              {(
+                [
+                  ['documents', t.tabs.documents, FileSearch],
+                  ['rag', t.tabs.rag, MessageSquareText],
+                  ['eval', t.tabs.eval(feedback.length + deliveries.length), Activity],
+                ] as const
+              ).map(([key, label, Icon]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTab(key)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                    tab === key
+                      ? 'bg-brand-primary text-white'
+                      : 'text-brand-muted-ink hover:bg-brand-bg hover:text-brand-ink'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </nav>
 
-        {notice && (
-          <div
-            role="status"
-            className={`rounded-lg border px-4 py-2.5 text-xs font-medium ${
-              notice.tone === 'ok'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                : 'border-red-200 bg-red-50 text-red-800'
-            }`}
-          >
-            {notice.text}
-          </div>
-        )}
-
-        {tab === 'documents' && (
-          <div className="space-y-4">
-            {/* Search & Filter Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={searchQ}
-                  onChange={(e) => setSearchQ(e.target.value)}
-                  placeholder={t.filterPlaceholder}
-                  className="h-9 w-full rounded-lg border border-brand-border bg-white pl-8 pr-3 text-xs text-brand-ink placeholder:text-slate-400 focus:border-brand-primary focus:outline-none"
-                />
-              </div>
-
-              <div className="flex flex-wrap gap-1">
-                {(['ALL', 'INVOICE', 'REPORT', 'ERROR', 'APPROVED'] as const).map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => setFilter(k)}
-                    className={`rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors ${
-                      filter === k
-                        ? 'border-brand-primary bg-brand-primary text-white'
-                        : 'border-brand-border bg-white text-brand-muted-ink hover:border-brand-primary hover:text-brand-ink'
-                    }`}
-                  >
-                    {t.filters[k]}
-                  </button>
-                ))}
-              </div>
+            <div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".pdf,.txt,.md,.png,.jpg,.jpeg,.docx"
+                className="hidden"
+                onChange={(e) => void handleUpload(e.target.files?.[0])}
+              />
+              <button
+                type="button"
+                disabled={busy || role === 'VIEWER'}
+                onClick={() => fileRef.current?.click()}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand-accent-strong px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:opacity-90 disabled:opacity-40"
+              >
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                {busy ? t.processing : t.upload}
+              </button>
             </div>
+          </div>
 
-            {/* Document Queue Strip */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredDocs.map((d) => {
-                const active = d.id === selectedId;
-                const dType = d.document_type ?? 'INVOICE';
-                const subtitle = d.display_title || d.vendor_name || t.unclassified;
-                return (
-                  <div
-                    key={d.id}
-                    className={`flex min-w-0 flex-col justify-between rounded-xl border p-3.5 text-left transition-colors ${
-                      active
-                        ? 'border-brand-primary bg-violet-50 shadow-sm'
-                        : 'border-brand-border bg-white hover:border-brand-secondary'
-                    }`}
-                  >
+          {notice && (
+            <div
+              role="status"
+              className={`rounded-lg border px-4 py-2.5 text-xs font-medium ${
+                notice.tone === 'ok'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'border-red-200 bg-red-50 text-red-800'
+              }`}
+            >
+              {notice.text}
+            </div>
+          )}
+
+          {tab === 'documents' && (
+            <div className="space-y-4">
+              {/* Search & Filter Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={searchQ}
+                    onChange={(e) => setSearchQ(e.target.value)}
+                    placeholder={t.filterPlaceholder}
+                    className="h-9 w-full rounded-lg border border-brand-border bg-white pl-8 pr-3 text-xs text-brand-ink placeholder:text-slate-400 focus:border-brand-primary focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-1">
+                  {(['ALL', 'INVOICE', 'REPORT', 'ERROR', 'APPROVED'] as const).map((k) => (
                     <button
+                      key={k}
                       type="button"
-                      onClick={() => void selectDoc(d.id)}
-                      className="min-w-0 w-full text-left"
+                      onClick={() => setFilter(k)}
+                      className={`cursor-pointer rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors ${
+                        filter === k
+                          ? 'border-brand-primary bg-brand-primary text-white'
+                          : 'border-brand-border bg-white text-brand-muted-ink hover:border-brand-primary hover:text-brand-ink'
+                      }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <p
-                          className="min-w-0 flex-1 truncate text-xs font-semibold text-brand-ink"
-                          title={d.filename}
-                        >
-                          {d.filename}
-                        </p>
-                        {d.reconciliation_status === 'PASS' ? (
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                        ) : d.reconciliation_status === 'WARNING' ? (
-                          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-                        ) : (
-                          <XCircle className="h-4 w-4 shrink-0 text-red-600" />
-                        )}
-                      </div>
-                      <p className="mt-1 truncate text-[11px] text-brand-muted-ink" title={subtitle}>
-                        {subtitle}
-                      </p>
+                      {t.filters[k]}
                     </button>
-                    <div className="mt-2.5 flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
-                      <span className="truncate font-medium text-brand-ink">
-                        {dType === 'INVOICE' && d.total_amount != null
-                          ? `${d.total_amount.toLocaleString()} ${d.currency ?? 'VND'}`
-                          : t.pageCount(d.page_count)}
-                      </span>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-primary">
-                          {dType}
-                        </span>
-                        <span className="rounded bg-brand-muted px-1.5 py-0.5 text-[10px] font-medium text-brand-muted-ink">
-                          {d.status}
-                        </span>
-                        {role !== 'VIEWER' && (
-                          <button
-                            type="button"
-                            aria-label={t.deleteDocAria(d.filename)}
-                            title={t.deleteDocTitle}
-                            disabled={busy}
-                            onClick={() => void handleDelete(d.id, d.filename)}
-                            className="ml-0.5 rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                  ))}
+                </div>
+              </div>
+
+              {/* Document Queue Strip */}
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredDocs.map((d) => {
+                  const active = d.id === selectedId;
+                  const dType = d.document_type ?? 'INVOICE';
+                  const subtitle = d.display_title || d.vendor_name || t.unclassified;
+                  return (
+                    <div
+                      key={d.id}
+                      className={`flex min-w-0 flex-col justify-between rounded-xl border p-3.5 text-left transition-colors ${
+                        active
+                          ? 'border-brand-primary bg-violet-50 shadow-sm'
+                          : 'border-brand-border bg-white hover:border-brand-secondary'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => void selectDoc(d.id)}
+                        className="min-w-0 w-full cursor-pointer text-left"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p
+                            className="min-w-0 flex-1 truncate text-xs font-semibold text-brand-ink"
+                            title={d.filename}
                           >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        )}
+                            {d.filename}
+                          </p>
+                          {d.reconciliation_status === 'PASS' ? (
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                          ) : d.reconciliation_status === 'WARNING' ? (
+                            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                          ) : (
+                            <XCircle className="h-4 w-4 shrink-0 text-red-600" />
+                          )}
+                        </div>
+                        <p className="mt-1 truncate text-[11px] text-brand-muted-ink" title={subtitle}>
+                          {subtitle}
+                        </p>
+                      </button>
+                      <div className="mt-2.5 flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
+                        <span className="truncate font-medium text-brand-ink">
+                          {dType === 'INVOICE' && d.total_amount != null
+                            ? `${d.total_amount.toLocaleString()} ${d.currency ?? 'VND'}`
+                            : t.pageCount(d.page_count)}
+                        </span>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-primary">
+                            {dType}
+                          </span>
+                          <span className="rounded bg-brand-muted px-1.5 py-0.5 text-[10px] font-medium text-brand-muted-ink">
+                            {d.status}
+                          </span>
+                          {role !== 'VIEWER' && (
+                            <button
+                              type="button"
+                              aria-label={t.deleteDocAria(d.filename)}
+                              title={t.deleteDocTitle}
+                              disabled={busy}
+                              onClick={() => void handleDelete(d.id, d.filename)}
+                              className="ml-0.5 cursor-pointer rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {detail ? (
-              <SplitViewInspector
-                lang={lang}
-                doc={detail}
-                role={role}
-                busy={busy}
-                jumpTarget={jumpTarget}
-                onSave={handleSave}
-                onApprove={handleApprove}
-                onRetry={handleRetry}
-              />
-            ) : (
-              <div className="rounded-xl border border-dashed border-brand-border bg-white p-10 text-center text-sm text-brand-muted-ink">
-                {t.emptyFilter}
+                  );
+                })}
               </div>
-            )}
-          </div>
-        )}
 
-        {tab === 'rag' && (
-          <RagChatPanel
-            lang={lang}
-            orgId={orgId}
-            role={role}
-            docs={docs}
-            onOpenCitation={(c) => void handleOpenCitation(c)}
-          />
-        )}
+              {detail ? (
+                <SplitViewInspector
+                  lang={lang}
+                  doc={detail}
+                  role={role}
+                  busy={busy}
+                  jumpTarget={jumpTarget}
+                  onSave={handleSave}
+                  onApprove={handleApprove}
+                  onReopen={handleReopen}
+                  onRetry={handleRetry}
+                />
+              ) : (
+                <div className="rounded-xl border border-dashed border-brand-border bg-white p-10 text-center text-sm text-brand-muted-ink">
+                  {t.emptyFilter}
+                </div>
+              )}
+            </div>
+          )}
 
-        {tab === 'eval' && (
-          <EvalAndWebhooksPanel
-            lang={lang}
-            role={role}
-            summary={evalSummary}
-            feedback={feedback}
-            deliveries={deliveries}
-            busy={busy}
-            onReplay={handleReplay}
-          />
-        )}
-      </main>
+          {tab === 'rag' && (
+            <RagChatPanel
+              lang={lang}
+              accessToken={accessToken}
+              orgId={orgId}
+              docs={docs}
+              onOpenCitation={(c) => void handleOpenCitation(c)}
+            />
+          )}
+
+          {tab === 'eval' && (
+            <EvalAndWebhooksPanel
+              lang={lang}
+              role={role}
+              summary={evalSummary}
+              usage={usage}
+              webhookUrl={activeOrg?.webhook_url ?? ''}
+              feedback={feedback}
+              deliveries={deliveries}
+              busy={busy}
+              onSaveWebhookUrl={handleSaveWebhookUrl}
+              onReplay={handleReplay}
+            />
+          )}
+        </main>
+      )}
     </div>
   );
 }

@@ -17,20 +17,39 @@ export function persistLang(lang: Lang): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, lang);
   } catch {
-    // ignore storage quota / privacy mode errors
+    // ignore storage errors
   }
 }
 
 export const MESSAGES = {
   en: {
     pageTitle: 'VeriDoc AI — Multi-Tenant Document Intelligence',
-    subtitle: 'Multi-Tenant Document Intelligence · Hybrid RRF Search · HMAC Webhooks',
+    demoBanner: 'Demo environment — do not upload real, confidential, or personal data.',
+    subtitle: 'Multi-Tenant Document Intelligence · Workers AI + Vectorize · HMAC Webhooks',
     apiOffline: 'API Offline',
     selectOrgAria: 'Select organization workspace',
-    selectRoleAria: 'Select RBAC role',
     switchLangAria: 'Switch language between English and Vietnamese',
     workspaceViewsAria: 'Workspace views',
+    signOut: 'Sign out',
     dropPrompt: (orgId: string) => `Drop PDF / TXT / MD to ingest into ${orgId}`,
+    auth: {
+      title: 'Sign in to VeriDoc AI',
+      subtitle: 'Authenticated multi-tenant access managed by external identity provider (Supabase Auth).',
+      notConfiguredTitle: 'External Auth Provider Not Configured Yet',
+      notConfiguredBody:
+        'All /api/v1/* endpoints fail closed with HTTP 401 until Supabase Auth (or an OIDC JWKS provider) is configured on the Cloudflare Worker.',
+      notConfiguredSteps: 'Configure these Worker secrets to enable live sign-in:',
+      emailLabel: 'Work Email',
+      passwordLabel: 'Password',
+      signInBtn: 'Sign in',
+      signUpBtn: 'Create account',
+      magicLinkBtn: 'Send Magic Link',
+      switchToSignUp: 'Need an account? Sign up',
+      switchToSignIn: 'Already have an account? Sign in',
+      magicLinkSent: 'Magic link sent — check your inbox to complete sign-in.',
+      signUpSent: 'Account created — check your email to confirm and sign in.',
+      loadingSession: 'Verifying session…',
+    },
     tabs: {
       documents: 'Documents & Verification',
       rag: 'Hybrid RAG Chat',
@@ -50,7 +69,8 @@ export const MESSAGES = {
     pageCount: (n: number) => `${n} page(s)`,
     deleteDocAria: (name: string) => `Delete ${name}`,
     deleteDocTitle: 'Delete document',
-    confirmDelete: (name: string) => `Delete "${name}" from this workspace?`,
+    confirmDelete: (name: string) =>
+      `Delete "${name}" and all linked chunks, eval feedback, and webhook deliveries?`,
     emptyFilter: 'No documents match the current filter.',
     notices: {
       loadWorkspaceError: 'Failed to load workspace',
@@ -61,17 +81,21 @@ export const MESSAGES = {
       saved: (status: string) =>
         `Saved & re-verified (${status}). Human corrections logged to Eval Feedback.`,
       saveFailed: 'Save failed',
-      approved: (name: string, id: string) =>
-        `Approved ${name} & dispatched HMAC-SHA256 webhook (${id}).`,
+      approved: (name: string, status: string, httpStatus: number) =>
+        `Approved ${name} · Webhook ${status}${httpStatus ? ` (HTTP ${httpStatus})` : ''}.`,
       approveFailed: 'Approve failed',
+      reopened: (name: string) => `Reopened ${name} for editing (recorded in Audit Log).`,
+      reopenFailed: 'Reopen failed',
       retried: (name: string) =>
-        `Re-ran extraction pipeline & re-indexed chunks for ${name}.`,
+        `Re-ran server-side extraction & re-indexed Vectorize chunks for ${name}.`,
       retryFailed: 'Retry failed',
-      deleted: (name: string) => `Deleted ${name}.`,
+      deleted: (name: string) => `Deleted ${name} and purged linked records.`,
       deleteFailed: 'Delete failed',
-      replayed: (id: string, attempts: number) =>
-        `Replayed webhook ${id} (Attempt #${attempts}, HMAC re-verified).`,
+      replayed: (id: string, status: string, httpStatus: number, attempts: number) =>
+        `Replayed webhook ${id}: ${status} (HTTP ${httpStatus}, Attempt #${attempts}).`,
       replayFailed: 'Replay failed',
+      webhookSaved: 'Organization webhook URL updated.',
+      webhookSaveFailed: 'Failed to update webhook URL',
     },
     inspector: {
       prevPage: 'Previous page',
@@ -90,6 +114,9 @@ export const MESSAGES = {
       gateInvoice: 'Deterministic Reconciliation Gate',
       gateGeneric: 'Document Quality & Verification',
       approvedBy: (by: string) => `APPROVED · ${by}`,
+      lockedNotice: 'Approved & locked — OWNER must reopen (with audit reason) to modify.',
+      reopenBtn: 'Reopen (OWNER)',
+      reopenPrompt: 'Enter audit reason to reopen this approved document (min 3 chars):',
       autoClassified: (type: string) => `Auto-Classified ${type} Document`,
       readOnly: 'Read-only',
       readOnlyRole: (role: string) => `Read-only (${role})`,
@@ -126,9 +153,9 @@ export const MESSAGES = {
       noExtraction: 'No extraction record yet. Re-run extraction to inspect this document.',
     },
     rag: {
-      title: 'Hybrid RAG Chat (BM25 + Vector RRF)',
+      title: 'Hybrid RAG Chat (Vectorize + Keyword RRF)',
       subtitle:
-        'Tenant-scoped retrieval with anti-hallucination abstention. Click any citation to jump directly to its source page.',
+        'Tenant-filtered Cloudflare Vectorize retrieval with Workers AI grounded citations and anti-hallucination abstention.',
       scope: 'Scope:',
       allWorkspaceDocs: (n: number) => `All workspace documents (${n})`,
       inputPlaceholder: 'Ask a question grounded in your workspace documents…',
@@ -136,7 +163,6 @@ export const MESSAGES = {
       queryFailed: 'Query failed',
       suggestionsReport: [
         'WebXR sở thú ảo 3D dùng công nghệ gì và có bao nhiêu loài động vật?',
-        'Lý do chọn đề tài và mục tiêu phạm vi của đồ án?',
         'Mekong Cold Chain Services total amount and VAT mismatch?',
         'quantum teleportation banana spaceship',
       ],
@@ -147,11 +173,10 @@ export const MESSAGES = {
       ],
       readyToQuery: (orgId: string) => `Ready to query ${orgId}`,
       readyHint:
-        'Select a suggested prompt above to verify Hybrid RRF citations, tenant isolation, or anti-hallucination refusal.',
+        'Ask a question above to verify Vectorize tenant isolation, inline citations, or anti-hallucination refusal.',
       grounded: 'Grounded',
       refused: 'Refused',
-      retrievedCitations: (n: number) =>
-        `Retrieved Citations (${n}) — click to inspect source`,
+      retrievedCitations: (n: number) => `Retrieved Citations (${n}) — click to inspect source`,
     },
     eval: {
       docsChunks: 'Documents & Chunks',
@@ -162,7 +187,15 @@ export const MESSAGES = {
       humanCorrectionRate: 'Human Correction Rate',
       fieldFixesLogged: (n: number) => `${n} field fix(es) logged`,
       latencyAvgP95: 'Latency Avg / p95',
-      totalTokens: (n: number) => `${n.toLocaleString()} total tokens`,
+      totalTokens: (n: number) => (n > 0 ? `${n.toLocaleString()} AI tokens` : 'No AI tokens recorded'),
+      quotaTitle: 'Tenant Quotas & Rate Limits',
+      quotaDocs: (u: number, l: number) => `Docs: ${u} / ${l}`,
+      quotaAi: (u: number, l: number) => `AI calls today: ${u} / ${l}`,
+      quotaStorage: (mb: string, maxMb: string) => `Storage: ${mb} / ${maxMb} MB`,
+      quotaRpm: (r: number) => `Rate: ${r} req/min`,
+      webhookConfigTitle: 'Webhook Endpoint (HTTPS, SSRF-Protected)',
+      webhookPlaceholder: 'https://your-erp.example.com/webhooks/veridoc',
+      webhookSave: 'Save URL',
       evalTitle: 'AI Eval Feedback (Golden Dataset)',
       samplesCount: (n: number) => `${n} sample(s)`,
       evalEmpty:
@@ -171,24 +204,44 @@ export const MESSAGES = {
       humanFix: 'Human Fix',
       webhooksTitle: 'HMAC-SHA256 Webhooks & Replay',
       restricted: 'Restricted',
-      sentCount: (n: number) => `${n} sent`,
+      sentCount: (n: number) => `${n} record(s)`,
       viewerRestricted:
-        'VIEWER role cannot inspect signed webhook payloads. Switch to OWNER or REVIEWER.',
+        'VIEWER role cannot inspect signed webhook payloads. Ask an OWNER to upgrade your role.',
       webhooksEmpty:
-        'Approve a document to dispatch an HMAC-SHA256 signed webhook event to downstream ERP / PlastiStock.',
-      attempt: (status: number, n: number) => `HTTP ${status} · Attempt #${n}`,
+        'Configure an HTTPS webhook URL above and approve a document to dispatch a real HMAC-SHA256 signed event.',
+      attempt: (status: string, httpStatus: number, n: number) =>
+        `${status}${httpStatus ? ` · HTTP ${httpStatus}` : ''} · #${n}`,
       replay: 'Replay',
     },
   },
   vi: {
     pageTitle: 'VeriDoc AI — Nền tảng Xử lý Tài liệu Đa doanh nghiệp',
-    subtitle: 'Xử lý Tài liệu Đa doanh nghiệp · Tìm kiếm Hybrid RRF · Webhook HMAC',
+    demoBanner: 'Bản demo, không tải dữ liệu thật — Không tải lên hóa đơn, hợp đồng hoặc dữ liệu cá nhân thật.',
+    subtitle: 'Xử lý Tài liệu Đa doanh nghiệp · Workers AI + Vectorize · Webhook HMAC',
     apiOffline: 'Mất kết nối API',
     selectOrgAria: 'Chọn không gian doanh nghiệp',
-    selectRoleAria: 'Chọn vai trò RBAC',
     switchLangAria: 'Chuyển ngôn ngữ giữa tiếng Anh và tiếng Việt',
     workspaceViewsAria: 'Chuyển đổi màn hình làm việc',
+    signOut: 'Đăng xuất',
     dropPrompt: (orgId: string) => `Thả tệp PDF / TXT / MD để nạp vào ${orgId}`,
+    auth: {
+      title: 'Đăng nhập VeriDoc AI',
+      subtitle: 'Xác thực đa doanh nghiệp qua dịch vụ định danh bên ngoài (Supabase Auth), không tự quản lý mật khẩu.',
+      notConfiguredTitle: 'Chưa cấu hình dịch vụ đăng nhập (Supabase Auth / OIDC)',
+      notConfiguredBody:
+        'Toàn bộ API /api/v1/* đều chặn mặc định (HTTP 401) cho đến khi bạn cấu hình Supabase Auth hoặc JWKS trên Cloudflare Worker.',
+      notConfiguredSteps: 'Cài đặt các secret sau trên Cloudflare Worker để bật đăng nhập thật:',
+      emailLabel: 'Email công việc',
+      passwordLabel: 'Mật khẩu',
+      signInBtn: 'Đăng nhập',
+      signUpBtn: 'Tạo tài khoản',
+      magicLinkBtn: 'Gửi liên kết đăng nhập (Magic Link)',
+      switchToSignUp: 'Chưa có tài khoản? Đăng ký',
+      switchToSignIn: 'Đã có tài khoản? Đăng nhập',
+      magicLinkSent: 'Đã gửi liên kết đăng nhập — hãy kiểm tra hộp thư của bạn.',
+      signUpSent: 'Đã tạo tài khoản — vui lòng kiểm tra email để xác nhận rồi đăng nhập.',
+      loadingSession: 'Đang kiểm tra phiên đăng nhập…',
+    },
     tabs: {
       documents: 'Tài liệu & Đối soát',
       rag: 'Hỏi đáp Hybrid RAG',
@@ -208,7 +261,8 @@ export const MESSAGES = {
     pageCount: (n: number) => `${n} trang`,
     deleteDocAria: (name: string) => `Xóa ${name}`,
     deleteDocTitle: 'Xóa tài liệu',
-    confirmDelete: (name: string) => `Bạn có chắc muốn xóa "${name}" khỏi workspace này?`,
+    confirmDelete: (name: string) =>
+      `Xóa "${name}" cùng toàn bộ chunk, phản hồi eval và lịch sử webhook liên quan?`,
     emptyFilter: 'Không có tài liệu nào khớp bộ lọc hiện tại.',
     notices: {
       loadWorkspaceError: 'Không tải được dữ liệu workspace',
@@ -217,19 +271,23 @@ export const MESSAGES = {
         `Đã xử lý ${name} (${type} · ${status})`,
       uploadFailed: 'Tải lên thất bại',
       saved: (status: string) =>
-        `Đã lưu & kiểm tra lại (${status}). Chỉnh sửa đã được ghi vào dữ liệu Eval Feedback.`,
+        `Đã lưu & kiểm tra lại (${status}). Chỉnh sửa đã được ghi vào Eval Feedback.`,
       saveFailed: 'Lưu thất bại',
-      approved: (name: string, id: string) =>
-        `Đã duyệt ${name} & gửi webhook ký HMAC-SHA256 (${id}).`,
+      approved: (name: string, status: string, httpStatus: number) =>
+        `Đã duyệt ${name} · Webhook ${status}${httpStatus ? ` (HTTP ${httpStatus})` : ''}.`,
       approveFailed: 'Duyệt thất bại',
+      reopened: (name: string) => `Đã mở khóa ${name} để chỉnh sửa (đã ghi nhật ký kiểm toán).`,
+      reopenFailed: 'Mở khóa thất bại',
       retried: (name: string) =>
-        `Đã chạy lại pipeline trích xuất & lập lại chỉ mục chunk cho ${name}.`,
+        `Đã chạy lại trích xuất trên máy chủ & lập chỉ mục Vectorize cho ${name}.`,
       retryFailed: 'Chạy lại thất bại',
-      deleted: (name: string) => `Đã xóa ${name}.`,
+      deleted: (name: string) => `Đã xóa ${name} và dọn sạch dữ liệu liên quan.`,
       deleteFailed: 'Xóa thất bại',
-      replayed: (id: string, attempts: number) =>
-        `Đã gửi lại webhook ${id} (Lần #${attempts}, đã xác thực lại HMAC).`,
+      replayed: (id: string, status: string, httpStatus: number, attempts: number) =>
+        `Đã gửi lại webhook ${id}: ${status} (HTTP ${httpStatus}, Lần #${attempts}).`,
       replayFailed: 'Gửi lại thất bại',
+      webhookSaved: 'Đã lưu địa chỉ webhook cho doanh nghiệp.',
+      webhookSaveFailed: 'Lưu địa chỉ webhook thất bại',
     },
     inspector: {
       prevPage: 'Trang trước',
@@ -248,6 +306,9 @@ export const MESSAGES = {
       gateInvoice: 'Cổng Đối soát Toán học Tự động',
       gateGeneric: 'Kiểm tra Chất lượng & Xác thực Tài liệu',
       approvedBy: (by: string) => `ĐÃ DUYỆT · ${by}`,
+      lockedNotice: 'Tài liệu đã duyệt và bị khóa — OWNER cần mở khóa (có lý do kiểm toán) mới được sửa.',
+      reopenBtn: 'Mở khóa (OWNER)',
+      reopenPrompt: 'Nhập lý do mở khóa tài liệu đã duyệt (ghi vào Audit Log, tối thiểu 3 ký tự):',
       autoClassified: (type: string) => `Tự động phân loại: Tài liệu ${type}`,
       readOnly: 'Chỉ đọc',
       readOnlyRole: (role: string) => `Chỉ đọc (${role})`,
@@ -284,9 +345,9 @@ export const MESSAGES = {
       noExtraction: 'Chưa có dữ liệu trích xuất. Hãy chạy lại để kiểm tra tài liệu này.',
     },
     rag: {
-      title: 'Hỏi đáp Hybrid RAG (BM25 + Vector RRF)',
+      title: 'Hỏi đáp Hybrid RAG (Vectorize + Từ khóa RRF)',
       subtitle:
-        'Truy xuất cô lập theo doanh nghiệp kèm cơ chế từ chối bịa đặt. Bấm vào trích dẫn để mở đúng trang gốc.',
+        'Truy xuất chỉ mục Cloudflare Vectorize cô lập theo doanh nghiệp, viết câu trả lời có trích dẫn bằng Workers AI và từ chối bịa đặt.',
       scope: 'Phạm vi:',
       allWorkspaceDocs: (n: number) => `Tất cả tài liệu workspace (${n})`,
       inputPlaceholder: 'Đặt câu hỏi dựa trên tài liệu trong workspace…',
@@ -294,7 +355,6 @@ export const MESSAGES = {
       queryFailed: 'Truy vấn thất bại',
       suggestionsReport: [
         'WebXR sở thú ảo 3D dùng công nghệ gì và có bao nhiêu loài động vật?',
-        'Lý do chọn đề tài và mục tiêu phạm vi của đồ án?',
         'Tổng tiền và sai lệch VAT của hóa đơn Mekong Cold Chain Services?',
         'tàu vũ trụ chuối dịch chuyển lượng tử',
       ],
@@ -305,11 +365,10 @@ export const MESSAGES = {
       ],
       readyToQuery: (orgId: string) => `Sẵn sàng truy vấn ${orgId}`,
       readyHint:
-        'Chọn một câu hỏi gợi ý ở trên để kiểm tra trích dẫn Hybrid RRF, cô lập tenant hoặc cơ chế từ chối bịa đặt.',
+        'Đặt câu hỏi để kiểm tra cô lập tenant trên Vectorize, trích dẫn nguồn hoặc cơ chế từ chối bịa đặt.',
       grounded: 'Đã kiểm chứng',
       refused: 'Từ chối bịa đặt',
-      retrievedCitations: (n: number) =>
-        `Trích dẫn tìm được (${n}) — bấm để xem trang nguồn`,
+      retrievedCitations: (n: number) => `Trích dẫn tìm được (${n}) — bấm để xem trang nguồn`,
     },
     eval: {
       docsChunks: 'Tài liệu & Chunk',
@@ -320,7 +379,15 @@ export const MESSAGES = {
       humanCorrectionRate: 'Tỷ lệ Người dùng chỉnh sửa',
       fieldFixesLogged: (n: number) => `${n} lượt sửa trường đã ghi`,
       latencyAvgP95: 'Độ trễ TB / p95',
-      totalTokens: (n: number) => `${n.toLocaleString()} tổng tokens`,
+      totalTokens: (n: number) => (n > 0 ? `${n.toLocaleString()} AI tokens` : 'Chưa phát sinh AI token'),
+      quotaTitle: 'Hạn mức Doanh nghiệp & Giới hạn Tốc độ',
+      quotaDocs: (u: number, l: number) => `Tài liệu: ${u} / ${l}`,
+      quotaAi: (u: number, l: number) => `Lượt AI hôm nay: ${u} / ${l}`,
+      quotaStorage: (mb: string, maxMb: string) => `Dung lượng: ${mb} / ${maxMb} MB`,
+      quotaRpm: (r: number) => `Tốc độ: ${r} req/phút`,
+      webhookConfigTitle: 'Địa chỉ Webhook nhận sự kiện (HTTPS, chặn SSRF)',
+      webhookPlaceholder: 'https://erp.doanhnghiep.vn/webhooks/veridoc',
+      webhookSave: 'Lưu URL',
       evalTitle: 'Phản hồi Đánh giá AI (Golden Dataset)',
       samplesCount: (n: number) => `${n} mẫu`,
       evalEmpty:
@@ -329,12 +396,13 @@ export const MESSAGES = {
       humanFix: 'Người sửa',
       webhooksTitle: 'Webhook HMAC-SHA256 & Gửi lại',
       restricted: 'Bị giới hạn',
-      sentCount: (n: number) => `${n} đã gửi`,
+      sentCount: (n: number) => `${n} bản ghi`,
       viewerRestricted:
-        'Vai trò VIEWER không thể xem payload webhook đã ký. Hãy chuyển sang OWNER hoặc REVIEWER.',
+        'Vai trò VIEWER không thể xem payload webhook đã ký. Hãy liên hệ OWNER để cấp quyền.',
       webhooksEmpty:
-        'Hãy duyệt một tài liệu để gửi sự kiện webhook ký HMAC-SHA256 sang ERP / PlastiStock.',
-      attempt: (status: number, n: number) => `HTTP ${status} · Lần #${n}`,
+        'Cấu hình địa chỉ HTTPS webhook ở trên rồi duyệt tài liệu để gửi sự kiện ký HMAC-SHA256 thật.',
+      attempt: (status: string, httpStatus: number, n: number) =>
+        `${status}${httpStatus ? ` · HTTP ${httpStatus}` : ''} · Lần #${n}`,
       replay: 'Gửi lại',
     },
   },

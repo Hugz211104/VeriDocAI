@@ -25,6 +25,47 @@ export interface Organization {
   slug: string;
   name: string;
   description: string;
+  webhook_url?: string | null;
+  role: UserRole;
+}
+
+export interface AuthPublicConfig {
+  provider: string;
+  configured: boolean;
+  supabase_url: string | null;
+  supabase_anon_key: string | null;
+  demo_banner_enabled: boolean;
+}
+
+export interface AuthMe {
+  user_id: string;
+  email: string | null;
+  provider: string;
+  orgs: Organization[];
+}
+
+export interface UsageSummary {
+  org_id: string;
+  plan_tier: string;
+  documents_used: number;
+  documents_limit: number;
+  storage_bytes_used: number;
+  storage_bytes_limit: number;
+  ai_calls_today: number;
+  ai_calls_daily_limit: number;
+  requests_per_minute_limit: number;
+}
+
+export interface AuditLogRecord {
+  id: string;
+  org_id: string;
+  document_id: string | null;
+  actor_user_id: string;
+  actor_role: UserRole;
+  action: string;
+  reason: string | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
 }
 
 export interface LineItem {
@@ -94,9 +135,9 @@ export interface ExtractionRecord {
   model_name: string;
   extracted: ExtractedInvoice;
   reconciliation: ReconciliationReport;
-  confidence_avg: number;
+  confidence_avg: number | null;
   latency_ms: number;
-  token_usage: Record<string, number>;
+  token_usage: Record<string, number> | null;
   human_corrected: boolean;
   approved_by: string | null;
   approved_at: string | null;
@@ -109,6 +150,7 @@ export interface DocumentSummary {
   filename: string;
   mime_type: string;
   sha256_hash: string;
+  byte_size?: number;
   page_count: number;
   status: string;
   uploaded_by: string;
@@ -155,14 +197,17 @@ export interface WebhookDelivery {
   http_status: number;
   attempts: number;
   status: string;
+  last_error?: string | null;
   created_at: string;
 }
 
 export interface HealthInfo {
   status: string;
   service: string;
-  extractor_mode: string;
-  model: string;
+  environment?: string;
+  ai_enabled?: boolean;
+  vectorize_enabled?: boolean;
+  r2_enabled?: boolean;
 }
 
 export interface RagCitation {
@@ -184,6 +229,7 @@ export interface RagQueryResponse {
   citations: RagCitation[];
   latency_ms: number;
   model_name: string;
+  token_usage?: Record<string, number> | null;
 }
 
 export interface EvalSummary {
@@ -202,12 +248,17 @@ export interface EvalSummary {
 
 const API_BASE =
   (import.meta.env.VITE_API_URL as string | undefined) ??
-  (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '');
+  (import.meta.env.DEV ? 'http://127.0.0.1:8787' : '');
 
 export interface RequestCtx {
-  orgId: string;
-  role: UserRole;
-  userId?: string;
+  accessToken: string;
+  orgId?: string;
+}
+
+function withOrgQuery(path: string, orgId?: string): string {
+  if (!orgId) return path;
+  const sep = path.includes('?') ? '&' : '?';
+  return `${path}${sep}org_id=${encodeURIComponent(orgId)}`;
 }
 
 async function apiFetch<T>(
@@ -216,12 +267,11 @@ async function apiFetch<T>(
   options?: RequestInit,
 ): Promise<T> {
   const headers = new Headers(options?.headers);
-  if (ctx) {
-    headers.set('X-Org-Id', ctx.orgId);
-    headers.set('X-User-Role', ctx.role);
-    headers.set('X-User-Id', ctx.userId ?? `${ctx.role.toLowerCase()}@${ctx.orgId}.local`);
+  if (ctx?.accessToken) {
+    headers.set('Authorization', `Bearer ${ctx.accessToken}`);
   }
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const url = `${API_BASE}${withOrgQuery(path, ctx?.orgId)}`;
+  const res = await fetch(url, { ...options, headers });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     throw new Error(body?.detail || `HTTP ${res.status}`);
@@ -231,28 +281,23 @@ async function apiFetch<T>(
 
 export const api = {
   health: () => apiFetch<HealthInfo>('/api/v1/health'),
-  orgs: () => apiFetch<Organization[]>('/api/v1/orgs'),
-  listDocuments: (ctx: RequestCtx, q?: string) =>
-    apiFetch<DocumentSummary[]>(
-      `/api/v1/documents${q ? `?q=${encodeURIComponent(q)}` : ''}`,
-      ctx,
-    ),
+  authConfig: () => apiFetch<AuthPublicConfig>('/api/v1/auth/config'),
+  me: (accessToken: string) => apiFetch<AuthMe>('/api/v1/auth/me', { accessToken }),
+  orgs: (accessToken: string) => apiFetch<Organization[]>('/api/v1/orgs', { accessToken }),
+  usage: (ctx: RequestCtx) => apiFetch<UsageSummary>('/api/v1/usage', ctx),
+  auditLogs: (ctx: RequestCtx) => apiFetch<AuditLogRecord[]>('/api/v1/audit-logs', ctx),
+  updateOrgSettings: (ctx: RequestCtx, webhookUrl: string | null) =>
+    apiFetch<{ org_id: string; webhook_url: string | null }>('/api/v1/orgs/settings', ctx, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ webhook_url: webhookUrl }),
+    }),
+  listDocuments: (ctx: RequestCtx) => apiFetch<DocumentSummary[]>('/api/v1/documents', ctx),
   getDocument: (ctx: RequestCtx, docId: string) =>
     apiFetch<DocumentDetail>(`/api/v1/documents/${encodeURIComponent(docId)}`, ctx),
   uploadDocument: async (ctx: RequestCtx, file: File) => {
     const form = new FormData();
     form.append('file', file);
-    if (file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf') {
-      try {
-        const { extractPdfPages } = await import('./pdfExtract');
-        const parsedPages = await extractPdfPages(file);
-        if (parsedPages.length > 0) {
-          form.append('parsed_pages', JSON.stringify(parsedPages));
-        }
-      } catch {
-        // Leave parsed_pages unset so FastAPI pypdf or Edge fallback can handle it gracefully.
-      }
-    }
     const idempotencyKey =
       typeof crypto !== 'undefined' && 'randomUUID' in crypto
         ? crypto.randomUUID()
@@ -279,6 +324,12 @@ export const api = {
         body: JSON.stringify({ force_override: forceOverride }),
       },
     ),
+  reopenDocument: (ctx: RequestCtx, docId: string, reason: string) =>
+    apiFetch<DocumentDetail>(`/api/v1/documents/${encodeURIComponent(docId)}/reopen`, ctx, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    }),
   retryDocument: (ctx: RequestCtx, docId: string) =>
     apiFetch<DocumentDetail>(`/api/v1/documents/${encodeURIComponent(docId)}/retry`, ctx, {
       method: 'POST',

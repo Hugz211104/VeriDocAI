@@ -1,0 +1,2282 @@
+[
+  {
+    "id": "bench-001",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Vận Tải Lạnh Anonymized\nMã số thuế: 0310000202\nSố hóa đơn: HD-2026-0001\nNgày lập: 2026-01-01\nMô tả | SL | Đơn giá | Thành tiền\n- Ống hút sinh học bọc màng (Thùng) | 2 | 240,000 | 480,000\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 3 | 850,000 | 2,550,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 3,030,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 303,000 VND\nTổng cộng: 3,333,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Vận Tải Lạnh Anonymized",
+      "vendor_tax_id": "0310000202",
+      "invoice_number": "HD-2026-0001",
+      "issue_date": "2026-01-01",
+      "subtotal": 3030000,
+      "tax_amount": 303000,
+      "total_amount": 3333000
+    }
+  },
+  {
+    "id": "bench-002",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Nhựa Công Nghiệp Demo\nMã số thuế: 0310000303\nSố hóa đơn: HD-2026-0002\nNgày lập: 2026-02-02\nMô tả | SL | Đơn giá | Thành tiền\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 3 | 850.000 | 2.550.000\n- Màng co nhiệt POF 15 micron (Cuộn) | 4 | 420.000 | 1.680.000\n- Cước vận chuyển lạnh tuyến HCM-BD | 5 | 1.500.000 | 7.500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 11.730.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 938.400 VND\nTổng cộng: 12.668.400 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Nhựa Công Nghiệp Demo",
+      "vendor_tax_id": "0310000303",
+      "invoice_number": "HD-2026-0002",
+      "issue_date": "2026-02-02",
+      "subtotal": 11730000,
+      "tax_amount": 938400,
+      "total_amount": 12668400
+    }
+  },
+  {
+    "id": "bench-003",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Hóa Chất Tổng Hợp Sample\nMã số thuế: 0310000404\nSố hóa đơn: HD-2026-0003\nNgày lập: 2026-03-03\nMô tả | SL | Đơn giá | Thành tiền\n- Màng co nhiệt POF 15 micron (Cuộn) | 4 | 420,000 | 1,680,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 1,680,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 168,000 VND\nTổng cộng: 1,848,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Hóa Chất Tổng Hợp Sample",
+      "vendor_tax_id": "0310000404",
+      "invoice_number": "HD-2026-0003",
+      "issue_date": "2026-03-03",
+      "subtotal": 1680000,
+      "tax_amount": 168000,
+      "total_amount": 1848000
+    }
+  },
+  {
+    "id": "bench-004",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm\nMã số thuế: 0310000505\nSố hóa đơn: HD-2026-0004\nNgày lập: 2026-04-04\nMô tả | SL | Đơn giá | Thành tiền\n- Cước vận chuyển lạnh tuyến HCM-BD | 5 | 1.500.000 | 7.500.000\n- Phí lưu kho bảo quản mát (Ngày) | 6 | 250.000 | 1.500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 9.000.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 720.000 VND\nTổng cộng: 9.720.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm",
+      "vendor_tax_id": "0310000505",
+      "invoice_number": "HD-2026-0004",
+      "issue_date": "2026-04-04",
+      "subtotal": 9000000,
+      "tax_amount": 720000,
+      "total_amount": 9720000
+    }
+  },
+  {
+    "id": "bench-005",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": true,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Thiết Bị Tự Động Hóa Test\nMã số thuế: 0310000606\nSố hóa đơn: HD-2026-0005\nNgày lập: 2026-05-05\nMô tả | SL | Đơn giá | Thành tiền\n- Phí lưu kho bảo quản mát (Ngày) | 6 | 250,000 | 1,500,000\n- Ly nhựa PP 500ml (Thùng) | 7 | 380,000 | 2,660,000\n- Ống hút sinh học bọc màng (Thùng) | 8 | 240,000 | 1,920,000"
+      },
+      {
+        "page_number": 2,
+        "text": "TỔNG HỢP THANH TOÁN\nTạm tính: 6,080,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 608,000 VND\nTổng cộng: 6,688,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Thiết Bị Tự Động Hóa Test",
+      "vendor_tax_id": "0310000606",
+      "invoice_number": "HD-2026-0005",
+      "issue_date": "2026-05-05",
+      "subtotal": 6080000,
+      "tax_amount": 608000,
+      "total_amount": 6688000
+    }
+  },
+  {
+    "id": "bench-006",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Bao Bì Mẫu Số 01\nMã số thuế: 0310000101\nSố hóa đơn: HD-2026-0006\nNgày lập: 2026-06-06\nMô tả | SL | Đơn giá | Thành tiền\n- Ly nhựa PP 500ml (Thùng) | 7 | 380.000 | 2.660.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 2.660.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 212.800 VND\nTổng cộng: 2.872.800 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Bao Bì Mẫu Số 01",
+      "vendor_tax_id": "0310000101",
+      "invoice_number": "HD-2026-0006",
+      "issue_date": "2026-06-06",
+      "subtotal": 2660000,
+      "tax_amount": 212800,
+      "total_amount": 2872800
+    }
+  },
+  {
+    "id": "bench-007",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Vận Tải Lạnh Anonymized\nMã số thuế: 0310000202\nSố hóa đơn: HD-2026-0007\nNgày lập: 2026-07-07\nMô tả | SL | Đơn giá | Thành tiền\n- Ống hút sinh học bọc màng (Thùng) | 8 | 240,000 | 1,920,000\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 1 | 850,000 | 850,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 2,770,000 VND\nThuế suất: 0%\nTiền thuế GTGT: 0 VND\nTổng cộng: 2,770,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Vận Tải Lạnh Anonymized",
+      "vendor_tax_id": "0310000202",
+      "invoice_number": "HD-2026-0007",
+      "issue_date": "2026-07-07",
+      "subtotal": 2770000,
+      "tax_amount": 0,
+      "total_amount": 2770000
+    }
+  },
+  {
+    "id": "bench-008",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Nhựa Công Nghiệp Demo\nMã số thuế: 0310000303\nSố hóa đơn: HD-2026-0008\nNgày lập: 2026-08-08\nMô tả | SL | Đơn giá | Thành tiền\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 1 | 850.000 | 850.000\n- Màng co nhiệt POF 15 micron (Cuộn) | 2 | 420.000 | 840.000\n- Cước vận chuyển lạnh tuyến HCM-BD | 3 | 1.500.000 | 4.500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 6.190.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 495.200 VND\nTổng cộng: 6.685.200 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Nhựa Công Nghiệp Demo",
+      "vendor_tax_id": "0310000303",
+      "invoice_number": "HD-2026-0008",
+      "issue_date": "2026-08-08",
+      "subtotal": 6190000,
+      "tax_amount": 495200,
+      "total_amount": 6685200
+    }
+  },
+  {
+    "id": "bench-009",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Hóa Chất Tổng Hợp Sample\nMã số thuế: 0310000404\nSố hóa đơn: HD-2026-0009\nNgày lập: 2026-09-09\nMô tả | SL | Đơn giá | Thành tiền\n- Màng co nhiệt POF 15 micron (Cuộn) | 2 | 420,000 | 840,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 840,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 84,000 VND\nTổng cộng: 924,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Hóa Chất Tổng Hợp Sample",
+      "vendor_tax_id": "0310000404",
+      "invoice_number": "HD-2026-0009",
+      "issue_date": "2026-09-09",
+      "subtotal": 840000,
+      "tax_amount": 84000,
+      "total_amount": 924000
+    }
+  },
+  {
+    "id": "bench-010",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": true,
+    "expect_reconciliation_error": true,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm\nMã số thuế: 0310000505\nSố hóa đơn: HD-2026-0010\nNgày lập: 2026-10-10\nMô tả | SL | Đơn giá | Thành tiền\n- Cước vận chuyển lạnh tuyến HCM-BD | 3 | 1.500.000 | 4.500.000\n- Phí lưu kho bảo quản mát (Ngày) | 4 | 250.000 | 1.000.000"
+      },
+      {
+        "page_number": 2,
+        "text": "TỔNG HỢP THANH TOÁN\nTạm tính: 5.500.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 440.000 VND\nTổng cộng: 6.040.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm",
+      "vendor_tax_id": "0310000505",
+      "invoice_number": "HD-2026-0010",
+      "issue_date": "2026-10-10",
+      "subtotal": 5500000,
+      "tax_amount": 440000,
+      "total_amount": 6040000
+    }
+  },
+  {
+    "id": "bench-011",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Thiết Bị Tự Động Hóa Test\nMã số thuế: 0310000606\nSố hóa đơn: HD-2026-0011\nNgày lập: 2026-11-11\nMô tả | SL | Đơn giá | Thành tiền\n- Phí lưu kho bảo quản mát (Ngày) | 4 | 250,000 | 1,000,000\n- Ly nhựa PP 500ml (Thùng) | 5 | 380,000 | 1,900,000\n- Ống hút sinh học bọc màng (Thùng) | 6 | 240,000 | 1,440,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 4,340,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 434,000 VND\nTổng cộng: 4,774,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Thiết Bị Tự Động Hóa Test",
+      "vendor_tax_id": "0310000606",
+      "invoice_number": "HD-2026-0011",
+      "issue_date": "2026-11-11",
+      "subtotal": 4340000,
+      "tax_amount": 434000,
+      "total_amount": 4774000
+    }
+  },
+  {
+    "id": "bench-012",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Bao Bì Mẫu Số 01\nMã số thuế: 0310000101\nSố hóa đơn: HD-2026-0012\nNgày lập: 2026-12-12\nMô tả | SL | Đơn giá | Thành tiền\n- Ly nhựa PP 500ml (Thùng) | 5 | 380.000 | 1.900.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 1.900.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 152.000 VND\nTổng cộng: 2.052.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Bao Bì Mẫu Số 01",
+      "vendor_tax_id": "0310000101",
+      "invoice_number": "HD-2026-0012",
+      "issue_date": "2026-12-12",
+      "subtotal": 1900000,
+      "tax_amount": 152000,
+      "total_amount": 2052000
+    }
+  },
+  {
+    "id": "bench-013",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Vận Tải Lạnh Anonymized\nMã số thuế: 0310000202\nSố hóa đơn: HD-2026-0013\nNgày lập: 2026-01-13\nMô tả | SL | Đơn giá | Thành tiền\n- Ống hút sinh học bọc màng (Thùng) | 6 | 240,000 | 1,440,000\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 7 | 850,000 | 5,950,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 7,390,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 739,000 VND\nTổng cộng: 8,129,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Vận Tải Lạnh Anonymized",
+      "vendor_tax_id": "0310000202",
+      "invoice_number": "HD-2026-0013",
+      "issue_date": "2026-01-13",
+      "subtotal": 7390000,
+      "tax_amount": 739000,
+      "total_amount": 8129000
+    }
+  },
+  {
+    "id": "bench-014",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Nhựa Công Nghiệp Demo\nMã số thuế: 0310000303\nSố hóa đơn: HD-2026-0014\nNgày lập: 2026-02-14\nMô tả | SL | Đơn giá | Thành tiền\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 7 | 850.000 | 5.950.000\n- Màng co nhiệt POF 15 micron (Cuộn) | 8 | 420.000 | 3.360.000\n- Cước vận chuyển lạnh tuyến HCM-BD | 1 | 1.500.000 | 1.500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 10.810.000 VND\nThuế suất: 0%\nTiền thuế GTGT: 0 VND\nTổng cộng: 10.810.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Nhựa Công Nghiệp Demo",
+      "vendor_tax_id": "0310000303",
+      "invoice_number": "HD-2026-0014",
+      "issue_date": "2026-02-14",
+      "subtotal": 10810000,
+      "tax_amount": 0,
+      "total_amount": 10810000
+    }
+  },
+  {
+    "id": "bench-015",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": true,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Hóa Chất Tổng Hợp Sample\nMã số thuế: 0310000404\nSố hóa đơn: HD-2026-0015\nNgày lập: 2026-03-15\nMô tả | SL | Đơn giá | Thành tiền\n- Màng co nhiệt POF 15 micron (Cuộn) | 8 | 420,000 | 3,360,000"
+      },
+      {
+        "page_number": 2,
+        "text": "TỔNG HỢP THANH TOÁN\nTạm tính: 3,360,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 336,000 VND\nTổng cộng: 3,696,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Hóa Chất Tổng Hợp Sample",
+      "vendor_tax_id": "0310000404",
+      "invoice_number": "HD-2026-0015",
+      "issue_date": "2026-03-15",
+      "subtotal": 3360000,
+      "tax_amount": 336000,
+      "total_amount": 3696000
+    }
+  },
+  {
+    "id": "bench-016",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm\nMã số thuế: 0310000505\nSố hóa đơn: HD-2026-0016\nNgày lập: 2026-04-16\nMô tả | SL | Đơn giá | Thành tiền\n- Cước vận chuyển lạnh tuyến HCM-BD | 1 | 1.500.000 | 1.500.000\n- Phí lưu kho bảo quản mát (Ngày) | 2 | 250.000 | 500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 2.000.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 160.000 VND\nTổng cộng: 2.160.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm",
+      "vendor_tax_id": "0310000505",
+      "invoice_number": "HD-2026-0016",
+      "issue_date": "2026-04-16",
+      "subtotal": 2000000,
+      "tax_amount": 160000,
+      "total_amount": 2160000
+    }
+  },
+  {
+    "id": "bench-017",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Thiết Bị Tự Động Hóa Test\nMã số thuế: 0310000606\nSố hóa đơn: HD-2026-0017\nNgày lập: 2026-05-17\nMô tả | SL | Đơn giá | Thành tiền\n- Phí lưu kho bảo quản mát (Ngày) | 2 | 250,000 | 500,000\n- Ly nhựa PP 500ml (Thùng) | 3 | 380,000 | 1,140,000\n- Ống hút sinh học bọc màng (Thùng) | 4 | 240,000 | 960,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 2,600,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 260,000 VND\nTổng cộng: 2,860,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Thiết Bị Tự Động Hóa Test",
+      "vendor_tax_id": "0310000606",
+      "invoice_number": "HD-2026-0017",
+      "issue_date": "2026-05-17",
+      "subtotal": 2600000,
+      "tax_amount": 260000,
+      "total_amount": 2860000
+    }
+  },
+  {
+    "id": "bench-018",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Bao Bì Mẫu Số 01\nMã số thuế: 0310000101\nSố hóa đơn: HD-2026-0018\nNgày lập: 2026-06-18\nMô tả | SL | Đơn giá | Thành tiền\n- Ly nhựa PP 500ml (Thùng) | 3 | 380.000 | 1.140.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 1.140.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 91.200 VND\nTổng cộng: 1.231.200 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Bao Bì Mẫu Số 01",
+      "vendor_tax_id": "0310000101",
+      "invoice_number": "HD-2026-0018",
+      "issue_date": "2026-06-18",
+      "subtotal": 1140000,
+      "tax_amount": 91200,
+      "total_amount": 1231200
+    }
+  },
+  {
+    "id": "bench-019",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Vận Tải Lạnh Anonymized\nMã số thuế: 0310000202\nSố hóa đơn: HD-2026-0019\nNgày lập: 2026-07-19\nMô tả | SL | Đơn giá | Thành tiền\n- Ống hút sinh học bọc màng (Thùng) | 4 | 240,000 | 960,000\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 5 | 850,000 | 4,250,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 5,210,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 521,000 VND\nTổng cộng: 5,731,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Vận Tải Lạnh Anonymized",
+      "vendor_tax_id": "0310000202",
+      "invoice_number": "HD-2026-0019",
+      "issue_date": "2026-07-19",
+      "subtotal": 5210000,
+      "tax_amount": 521000,
+      "total_amount": 5731000
+    }
+  },
+  {
+    "id": "bench-020",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": true,
+    "expect_reconciliation_error": true,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Nhựa Công Nghiệp Demo\nMã số thuế: 0310000303\nSố hóa đơn: HD-2026-0020\nNgày lập: 2026-08-20\nMô tả | SL | Đơn giá | Thành tiền\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 5 | 850.000 | 4.250.000\n- Màng co nhiệt POF 15 micron (Cuộn) | 6 | 420.000 | 2.520.000\n- Cước vận chuyển lạnh tuyến HCM-BD | 7 | 1.500.000 | 10.500.000"
+      },
+      {
+        "page_number": 2,
+        "text": "TỔNG HỢP THANH TOÁN\nTạm tính: 17.270.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 1.381.600 VND\nTổng cộng: 18.751.600 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Nhựa Công Nghiệp Demo",
+      "vendor_tax_id": "0310000303",
+      "invoice_number": "HD-2026-0020",
+      "issue_date": "2026-08-20",
+      "subtotal": 17270000,
+      "tax_amount": 1381600,
+      "total_amount": 18751600
+    }
+  },
+  {
+    "id": "bench-021",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Hóa Chất Tổng Hợp Sample\nMã số thuế: 0310000404\nSố hóa đơn: HD-2026-0021\nNgày lập: 2026-09-21\nMô tả | SL | Đơn giá | Thành tiền\n- Màng co nhiệt POF 15 micron (Cuộn) | 6 | 420,000 | 2,520,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 2,520,000 VND\nThuế suất: 0%\nTiền thuế GTGT: 0 VND\nTổng cộng: 2,520,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Hóa Chất Tổng Hợp Sample",
+      "vendor_tax_id": "0310000404",
+      "invoice_number": "HD-2026-0021",
+      "issue_date": "2026-09-21",
+      "subtotal": 2520000,
+      "tax_amount": 0,
+      "total_amount": 2520000
+    }
+  },
+  {
+    "id": "bench-022",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm\nMã số thuế: 0310000505\nSố hóa đơn: HD-2026-0022\nNgày lập: 2026-10-22\nMô tả | SL | Đơn giá | Thành tiền\n- Cước vận chuyển lạnh tuyến HCM-BD | 7 | 1.500.000 | 10.500.000\n- Phí lưu kho bảo quản mát (Ngày) | 8 | 250.000 | 2.000.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 12.500.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 1.000.000 VND\nTổng cộng: 13.500.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm",
+      "vendor_tax_id": "0310000505",
+      "invoice_number": "HD-2026-0022",
+      "issue_date": "2026-10-22",
+      "subtotal": 12500000,
+      "tax_amount": 1000000,
+      "total_amount": 13500000
+    }
+  },
+  {
+    "id": "bench-023",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Thiết Bị Tự Động Hóa Test\nMã số thuế: 0310000606\nSố hóa đơn: HD-2026-0023\nNgày lập: 2026-11-23\nMô tả | SL | Đơn giá | Thành tiền\n- Phí lưu kho bảo quản mát (Ngày) | 8 | 250,000 | 2,000,000\n- Ly nhựa PP 500ml (Thùng) | 1 | 380,000 | 380,000\n- Ống hút sinh học bọc màng (Thùng) | 2 | 240,000 | 480,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 2,860,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 286,000 VND\nTổng cộng: 3,146,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Thiết Bị Tự Động Hóa Test",
+      "vendor_tax_id": "0310000606",
+      "invoice_number": "HD-2026-0023",
+      "issue_date": "2026-11-23",
+      "subtotal": 2860000,
+      "tax_amount": 286000,
+      "total_amount": 3146000
+    }
+  },
+  {
+    "id": "bench-024",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Bao Bì Mẫu Số 01\nMã số thuế: 0310000101\nSố hóa đơn: HD-2026-0024\nNgày lập: 2026-12-24\nMô tả | SL | Đơn giá | Thành tiền\n- Ly nhựa PP 500ml (Thùng) | 1 | 380.000 | 380.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 380.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 30.400 VND\nTổng cộng: 410.400 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Bao Bì Mẫu Số 01",
+      "vendor_tax_id": "0310000101",
+      "invoice_number": "HD-2026-0024",
+      "issue_date": "2026-12-24",
+      "subtotal": 380000,
+      "tax_amount": 30400,
+      "total_amount": 410400
+    }
+  },
+  {
+    "id": "bench-025",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": true,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Vận Tải Lạnh Anonymized\nMã số thuế: 0310000202\nSố hóa đơn: HD-2026-0025\nNgày lập: 2026-01-25\nMô tả | SL | Đơn giá | Thành tiền\n- Ống hút sinh học bọc màng (Thùng) | 2 | 240,000 | 480,000\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 3 | 850,000 | 2,550,000"
+      },
+      {
+        "page_number": 2,
+        "text": "TỔNG HỢP THANH TOÁN\nTạm tính: 3,030,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 303,000 VND\nTổng cộng: 3,333,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Vận Tải Lạnh Anonymized",
+      "vendor_tax_id": "0310000202",
+      "invoice_number": "HD-2026-0025",
+      "issue_date": "2026-01-25",
+      "subtotal": 3030000,
+      "tax_amount": 303000,
+      "total_amount": 3333000
+    }
+  },
+  {
+    "id": "bench-026",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Nhựa Công Nghiệp Demo\nMã số thuế: 0310000303\nSố hóa đơn: HD-2026-0026\nNgày lập: 2026-02-26\nMô tả | SL | Đơn giá | Thành tiền\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 3 | 850.000 | 2.550.000\n- Màng co nhiệt POF 15 micron (Cuộn) | 4 | 420.000 | 1.680.000\n- Cước vận chuyển lạnh tuyến HCM-BD | 5 | 1.500.000 | 7.500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 11.730.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 938.400 VND\nTổng cộng: 12.668.400 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Nhựa Công Nghiệp Demo",
+      "vendor_tax_id": "0310000303",
+      "invoice_number": "HD-2026-0026",
+      "issue_date": "2026-02-26",
+      "subtotal": 11730000,
+      "tax_amount": 938400,
+      "total_amount": 12668400
+    }
+  },
+  {
+    "id": "bench-027",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Hóa Chất Tổng Hợp Sample\nMã số thuế: 0310000404\nSố hóa đơn: HD-2026-0027\nNgày lập: 2026-03-27\nMô tả | SL | Đơn giá | Thành tiền\n- Màng co nhiệt POF 15 micron (Cuộn) | 4 | 420,000 | 1,680,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 1,680,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 168,000 VND\nTổng cộng: 1,848,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Hóa Chất Tổng Hợp Sample",
+      "vendor_tax_id": "0310000404",
+      "invoice_number": "HD-2026-0027",
+      "issue_date": "2026-03-27",
+      "subtotal": 1680000,
+      "tax_amount": 168000,
+      "total_amount": 1848000
+    }
+  },
+  {
+    "id": "bench-028",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm\nMã số thuế: 0310000505\nSố hóa đơn: HD-2026-0028\nNgày lập: 2026-04-28\nMô tả | SL | Đơn giá | Thành tiền\n- Cước vận chuyển lạnh tuyến HCM-BD | 5 | 1.500.000 | 7.500.000\n- Phí lưu kho bảo quản mát (Ngày) | 6 | 250.000 | 1.500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 9.000.000 VND\nThuế suất: 0%\nTiền thuế GTGT: 0 VND\nTổng cộng: 9.000.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm",
+      "vendor_tax_id": "0310000505",
+      "invoice_number": "HD-2026-0028",
+      "issue_date": "2026-04-28",
+      "subtotal": 9000000,
+      "tax_amount": 0,
+      "total_amount": 9000000
+    }
+  },
+  {
+    "id": "bench-029",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Thiết Bị Tự Động Hóa Test\nMã số thuế: 0310000606\nSố hóa đơn: HD-2026-0029\nNgày lập: 2026-05-01\nMô tả | SL | Đơn giá | Thành tiền\n- Phí lưu kho bảo quản mát (Ngày) | 6 | 250,000 | 1,500,000\n- Ly nhựa PP 500ml (Thùng) | 7 | 380,000 | 2,660,000\n- Ống hút sinh học bọc màng (Thùng) | 8 | 240,000 | 1,920,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 6,080,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 608,000 VND\nTổng cộng: 6,688,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Thiết Bị Tự Động Hóa Test",
+      "vendor_tax_id": "0310000606",
+      "invoice_number": "HD-2026-0029",
+      "issue_date": "2026-05-01",
+      "subtotal": 6080000,
+      "tax_amount": 608000,
+      "total_amount": 6688000
+    }
+  },
+  {
+    "id": "bench-030",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": true,
+    "expect_reconciliation_error": true,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Bao Bì Mẫu Số 01\nMã số thuế: 0310000101\nSố hóa đơn: HD-2026-0030\nNgày lập: 2026-06-02\nMô tả | SL | Đơn giá | Thành tiền\n- Ly nhựa PP 500ml (Thùng) | 7 | 380.000 | 2.660.000"
+      },
+      {
+        "page_number": 2,
+        "text": "TỔNG HỢP THANH TOÁN\nTạm tính: 2.660.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 212.800 VND\nTổng cộng: 2.972.800 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Bao Bì Mẫu Số 01",
+      "vendor_tax_id": "0310000101",
+      "invoice_number": "HD-2026-0030",
+      "issue_date": "2026-06-02",
+      "subtotal": 2660000,
+      "tax_amount": 212800,
+      "total_amount": 2972800
+    }
+  },
+  {
+    "id": "bench-031",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Vận Tải Lạnh Anonymized\nMã số thuế: 0310000202\nSố hóa đơn: HD-2026-0031\nNgày lập: 2026-07-03\nMô tả | SL | Đơn giá | Thành tiền\n- Ống hút sinh học bọc màng (Thùng) | 8 | 240,000 | 1,920,000\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 1 | 850,000 | 850,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 2,770,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 277,000 VND\nTổng cộng: 3,047,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Vận Tải Lạnh Anonymized",
+      "vendor_tax_id": "0310000202",
+      "invoice_number": "HD-2026-0031",
+      "issue_date": "2026-07-03",
+      "subtotal": 2770000,
+      "tax_amount": 277000,
+      "total_amount": 3047000
+    }
+  },
+  {
+    "id": "bench-032",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Nhựa Công Nghiệp Demo\nMã số thuế: 0310000303\nSố hóa đơn: HD-2026-0032\nNgày lập: 2026-08-04\nMô tả | SL | Đơn giá | Thành tiền\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 1 | 850.000 | 850.000\n- Màng co nhiệt POF 15 micron (Cuộn) | 2 | 420.000 | 840.000\n- Cước vận chuyển lạnh tuyến HCM-BD | 3 | 1.500.000 | 4.500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 6.190.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 495.200 VND\nTổng cộng: 6.685.200 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Nhựa Công Nghiệp Demo",
+      "vendor_tax_id": "0310000303",
+      "invoice_number": "HD-2026-0032",
+      "issue_date": "2026-08-04",
+      "subtotal": 6190000,
+      "tax_amount": 495200,
+      "total_amount": 6685200
+    }
+  },
+  {
+    "id": "bench-033",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Hóa Chất Tổng Hợp Sample\nMã số thuế: 0310000404\nSố hóa đơn: HD-2026-0033\nNgày lập: 2026-09-05\nMô tả | SL | Đơn giá | Thành tiền\n- Màng co nhiệt POF 15 micron (Cuộn) | 2 | 420,000 | 840,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 840,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 84,000 VND\nTổng cộng: 924,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Hóa Chất Tổng Hợp Sample",
+      "vendor_tax_id": "0310000404",
+      "invoice_number": "HD-2026-0033",
+      "issue_date": "2026-09-05",
+      "subtotal": 840000,
+      "tax_amount": 84000,
+      "total_amount": 924000
+    }
+  },
+  {
+    "id": "bench-034",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm\nMã số thuế: 0310000505\nSố hóa đơn: HD-2026-0034\nNgày lập: 2026-10-06\nMô tả | SL | Đơn giá | Thành tiền\n- Cước vận chuyển lạnh tuyến HCM-BD | 3 | 1.500.000 | 4.500.000\n- Phí lưu kho bảo quản mát (Ngày) | 4 | 250.000 | 1.000.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 5.500.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 440.000 VND\nTổng cộng: 5.940.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm",
+      "vendor_tax_id": "0310000505",
+      "invoice_number": "HD-2026-0034",
+      "issue_date": "2026-10-06",
+      "subtotal": 5500000,
+      "tax_amount": 440000,
+      "total_amount": 5940000
+    }
+  },
+  {
+    "id": "bench-035",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": true,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Thiết Bị Tự Động Hóa Test\nMã số thuế: 0310000606\nSố hóa đơn: HD-2026-0035\nNgày lập: 2026-11-07\nMô tả | SL | Đơn giá | Thành tiền\n- Phí lưu kho bảo quản mát (Ngày) | 4 | 250,000 | 1,000,000\n- Ly nhựa PP 500ml (Thùng) | 5 | 380,000 | 1,900,000\n- Ống hút sinh học bọc màng (Thùng) | 6 | 240,000 | 1,440,000"
+      },
+      {
+        "page_number": 2,
+        "text": "TỔNG HỢP THANH TOÁN\nTạm tính: 4,340,000 VND\nThuế suất: 0%\nTiền thuế GTGT: 0 VND\nTổng cộng: 4,340,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Thiết Bị Tự Động Hóa Test",
+      "vendor_tax_id": "0310000606",
+      "invoice_number": "HD-2026-0035",
+      "issue_date": "2026-11-07",
+      "subtotal": 4340000,
+      "tax_amount": 0,
+      "total_amount": 4340000
+    }
+  },
+  {
+    "id": "bench-036",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Bao Bì Mẫu Số 01\nMã số thuế: 0310000101\nSố hóa đơn: HD-2026-0036\nNgày lập: 2026-12-08\nMô tả | SL | Đơn giá | Thành tiền\n- Ly nhựa PP 500ml (Thùng) | 5 | 380.000 | 1.900.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 1.900.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 152.000 VND\nTổng cộng: 2.052.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Bao Bì Mẫu Số 01",
+      "vendor_tax_id": "0310000101",
+      "invoice_number": "HD-2026-0036",
+      "issue_date": "2026-12-08",
+      "subtotal": 1900000,
+      "tax_amount": 152000,
+      "total_amount": 2052000
+    }
+  },
+  {
+    "id": "bench-037",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Vận Tải Lạnh Anonymized\nMã số thuế: 0310000202\nSố hóa đơn: HD-2026-0037\nNgày lập: 2026-01-09\nMô tả | SL | Đơn giá | Thành tiền\n- Ống hút sinh học bọc màng (Thùng) | 6 | 240,000 | 1,440,000\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 7 | 850,000 | 5,950,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 7,390,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 739,000 VND\nTổng cộng: 8,129,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Vận Tải Lạnh Anonymized",
+      "vendor_tax_id": "0310000202",
+      "invoice_number": "HD-2026-0037",
+      "issue_date": "2026-01-09",
+      "subtotal": 7390000,
+      "tax_amount": 739000,
+      "total_amount": 8129000
+    }
+  },
+  {
+    "id": "bench-038",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Nhựa Công Nghiệp Demo\nMã số thuế: 0310000303\nSố hóa đơn: HD-2026-0038\nNgày lập: 2026-02-10\nMô tả | SL | Đơn giá | Thành tiền\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 7 | 850.000 | 5.950.000\n- Màng co nhiệt POF 15 micron (Cuộn) | 8 | 420.000 | 3.360.000\n- Cước vận chuyển lạnh tuyến HCM-BD | 1 | 1.500.000 | 1.500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 10.810.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 864.800 VND\nTổng cộng: 11.674.800 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Nhựa Công Nghiệp Demo",
+      "vendor_tax_id": "0310000303",
+      "invoice_number": "HD-2026-0038",
+      "issue_date": "2026-02-10",
+      "subtotal": 10810000,
+      "tax_amount": 864800,
+      "total_amount": 11674800
+    }
+  },
+  {
+    "id": "bench-039",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Hóa Chất Tổng Hợp Sample\nMã số thuế: 0310000404\nSố hóa đơn: HD-2026-0039\nNgày lập: 2026-03-11\nMô tả | SL | Đơn giá | Thành tiền\n- Màng co nhiệt POF 15 micron (Cuộn) | 8 | 420,000 | 3,360,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 3,360,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 336,000 VND\nTổng cộng: 3,696,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Hóa Chất Tổng Hợp Sample",
+      "vendor_tax_id": "0310000404",
+      "invoice_number": "HD-2026-0039",
+      "issue_date": "2026-03-11",
+      "subtotal": 3360000,
+      "tax_amount": 336000,
+      "total_amount": 3696000
+    }
+  },
+  {
+    "id": "bench-040",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": true,
+    "expect_reconciliation_error": true,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm\nMã số thuế: 0310000505\nSố hóa đơn: HD-2026-0040\nNgày lập: 2026-04-12\nMô tả | SL | Đơn giá | Thành tiền\n- Cước vận chuyển lạnh tuyến HCM-BD | 1 | 1.500.000 | 1.500.000\n- Phí lưu kho bảo quản mát (Ngày) | 2 | 250.000 | 500.000"
+      },
+      {
+        "page_number": 2,
+        "text": "TỔNG HỢP THANH TOÁN\nTạm tính: 2.000.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 160.000 VND\nTổng cộng: 2.260.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm",
+      "vendor_tax_id": "0310000505",
+      "invoice_number": "HD-2026-0040",
+      "issue_date": "2026-04-12",
+      "subtotal": 2000000,
+      "tax_amount": 160000,
+      "total_amount": 2260000
+    }
+  },
+  {
+    "id": "bench-041",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Thiết Bị Tự Động Hóa Test\nMã số thuế: 0310000606\nSố hóa đơn: HD-2026-0041\nNgày lập: 2026-05-13\nMô tả | SL | Đơn giá | Thành tiền\n- Phí lưu kho bảo quản mát (Ngày) | 2 | 250,000 | 500,000\n- Ly nhựa PP 500ml (Thùng) | 3 | 380,000 | 1,140,000\n- Ống hút sinh học bọc màng (Thùng) | 4 | 240,000 | 960,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 2,600,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 260,000 VND\nTổng cộng: 2,860,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Thiết Bị Tự Động Hóa Test",
+      "vendor_tax_id": "0310000606",
+      "invoice_number": "HD-2026-0041",
+      "issue_date": "2026-05-13",
+      "subtotal": 2600000,
+      "tax_amount": 260000,
+      "total_amount": 2860000
+    }
+  },
+  {
+    "id": "bench-042",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Bao Bì Mẫu Số 01\nMã số thuế: 0310000101\nSố hóa đơn: HD-2026-0042\nNgày lập: 2026-06-14\nMô tả | SL | Đơn giá | Thành tiền\n- Ly nhựa PP 500ml (Thùng) | 3 | 380.000 | 1.140.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 1.140.000 VND\nThuế suất: 0%\nTiền thuế GTGT: 0 VND\nTổng cộng: 1.140.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Bao Bì Mẫu Số 01",
+      "vendor_tax_id": "0310000101",
+      "invoice_number": "HD-2026-0042",
+      "issue_date": "2026-06-14",
+      "subtotal": 1140000,
+      "tax_amount": 0,
+      "total_amount": 1140000
+    }
+  },
+  {
+    "id": "bench-043",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Vận Tải Lạnh Anonymized\nMã số thuế: 0310000202\nSố hóa đơn: HD-2026-0043\nNgày lập: 2026-07-15\nMô tả | SL | Đơn giá | Thành tiền\n- Ống hút sinh học bọc màng (Thùng) | 4 | 240,000 | 960,000\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 5 | 850,000 | 4,250,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 5,210,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 521,000 VND\nTổng cộng: 5,731,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Vận Tải Lạnh Anonymized",
+      "vendor_tax_id": "0310000202",
+      "invoice_number": "HD-2026-0043",
+      "issue_date": "2026-07-15",
+      "subtotal": 5210000,
+      "tax_amount": 521000,
+      "total_amount": 5731000
+    }
+  },
+  {
+    "id": "bench-044",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Nhựa Công Nghiệp Demo\nMã số thuế: 0310000303\nSố hóa đơn: HD-2026-0044\nNgày lập: 2026-08-16\nMô tả | SL | Đơn giá | Thành tiền\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 5 | 850.000 | 4.250.000\n- Màng co nhiệt POF 15 micron (Cuộn) | 6 | 420.000 | 2.520.000\n- Cước vận chuyển lạnh tuyến HCM-BD | 7 | 1.500.000 | 10.500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 17.270.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 1.381.600 VND\nTổng cộng: 18.651.600 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Nhựa Công Nghiệp Demo",
+      "vendor_tax_id": "0310000303",
+      "invoice_number": "HD-2026-0044",
+      "issue_date": "2026-08-16",
+      "subtotal": 17270000,
+      "tax_amount": 1381600,
+      "total_amount": 18651600
+    }
+  },
+  {
+    "id": "bench-045",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": true,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Hóa Chất Tổng Hợp Sample\nMã số thuế: 0310000404\nSố hóa đơn: HD-2026-0045\nNgày lập: 2026-09-17\nMô tả | SL | Đơn giá | Thành tiền\n- Màng co nhiệt POF 15 micron (Cuộn) | 6 | 420,000 | 2,520,000"
+      },
+      {
+        "page_number": 2,
+        "text": "TỔNG HỢP THANH TOÁN\nTạm tính: 2,520,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 252,000 VND\nTổng cộng: 2,772,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Hóa Chất Tổng Hợp Sample",
+      "vendor_tax_id": "0310000404",
+      "invoice_number": "HD-2026-0045",
+      "issue_date": "2026-09-17",
+      "subtotal": 2520000,
+      "tax_amount": 252000,
+      "total_amount": 2772000
+    }
+  },
+  {
+    "id": "bench-046",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm\nMã số thuế: 0310000505\nSố hóa đơn: HD-2026-0046\nNgày lập: 2026-10-18\nMô tả | SL | Đơn giá | Thành tiền\n- Cước vận chuyển lạnh tuyến HCM-BD | 7 | 1.500.000 | 10.500.000\n- Phí lưu kho bảo quản mát (Ngày) | 8 | 250.000 | 2.000.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 12.500.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 1.000.000 VND\nTổng cộng: 13.500.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm",
+      "vendor_tax_id": "0310000505",
+      "invoice_number": "HD-2026-0046",
+      "issue_date": "2026-10-18",
+      "subtotal": 12500000,
+      "tax_amount": 1000000,
+      "total_amount": 13500000
+    }
+  },
+  {
+    "id": "bench-047",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Thiết Bị Tự Động Hóa Test\nMã số thuế: 0310000606\nSố hóa đơn: HD-2026-0047\nNgày lập: 2026-11-19\nMô tả | SL | Đơn giá | Thành tiền\n- Phí lưu kho bảo quản mát (Ngày) | 8 | 250,000 | 2,000,000\n- Ly nhựa PP 500ml (Thùng) | 1 | 380,000 | 380,000\n- Ống hút sinh học bọc màng (Thùng) | 2 | 240,000 | 480,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 2,860,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 286,000 VND\nTổng cộng: 3,146,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Thiết Bị Tự Động Hóa Test",
+      "vendor_tax_id": "0310000606",
+      "invoice_number": "HD-2026-0047",
+      "issue_date": "2026-11-19",
+      "subtotal": 2860000,
+      "tax_amount": 286000,
+      "total_amount": 3146000
+    }
+  },
+  {
+    "id": "bench-048",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Bao Bì Mẫu Số 01\nMã số thuế: 0310000101\nSố hóa đơn: HD-2026-0048\nNgày lập: 2026-12-20\nMô tả | SL | Đơn giá | Thành tiền\n- Ly nhựa PP 500ml (Thùng) | 1 | 380.000 | 380.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 380.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 30.400 VND\nTổng cộng: 410.400 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Bao Bì Mẫu Số 01",
+      "vendor_tax_id": "0310000101",
+      "invoice_number": "HD-2026-0048",
+      "issue_date": "2026-12-20",
+      "subtotal": 380000,
+      "tax_amount": 30400,
+      "total_amount": 410400
+    }
+  },
+  {
+    "id": "bench-049",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Vận Tải Lạnh Anonymized\nMã số thuế: 0310000202\nSố hóa đơn: HD-2026-0049\nNgày lập: 2026-01-21\nMô tả | SL | Đơn giá | Thành tiền\n- Ống hút sinh học bọc màng (Thùng) | 2 | 240,000 | 480,000\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 3 | 850,000 | 2,550,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 3,030,000 VND\nThuế suất: 0%\nTiền thuế GTGT: 0 VND\nTổng cộng: 3,030,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Vận Tải Lạnh Anonymized",
+      "vendor_tax_id": "0310000202",
+      "invoice_number": "HD-2026-0049",
+      "issue_date": "2026-01-21",
+      "subtotal": 3030000,
+      "tax_amount": 0,
+      "total_amount": 3030000
+    }
+  },
+  {
+    "id": "bench-050",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": true,
+    "expect_reconciliation_error": true,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Nhựa Công Nghiệp Demo\nMã số thuế: 0310000303\nSố hóa đơn: HD-2026-0050\nNgày lập: 2026-02-22\nMô tả | SL | Đơn giá | Thành tiền\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 3 | 850.000 | 2.550.000\n- Màng co nhiệt POF 15 micron (Cuộn) | 4 | 420.000 | 1.680.000\n- Cước vận chuyển lạnh tuyến HCM-BD | 5 | 1.500.000 | 7.500.000"
+      },
+      {
+        "page_number": 2,
+        "text": "TỔNG HỢP THANH TOÁN\nTạm tính: 11.730.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 938.400 VND\nTổng cộng: 12.768.400 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Nhựa Công Nghiệp Demo",
+      "vendor_tax_id": "0310000303",
+      "invoice_number": "HD-2026-0050",
+      "issue_date": "2026-02-22",
+      "subtotal": 11730000,
+      "tax_amount": 938400,
+      "total_amount": 12768400
+    }
+  },
+  {
+    "id": "bench-051",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Hóa Chất Tổng Hợp Sample\nMã số thuế: 0310000404\nSố hóa đơn: HD-2026-0051\nNgày lập: 2026-03-23\nMô tả | SL | Đơn giá | Thành tiền\n- Màng co nhiệt POF 15 micron (Cuộn) | 4 | 420,000 | 1,680,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 1,680,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 168,000 VND\nTổng cộng: 1,848,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Hóa Chất Tổng Hợp Sample",
+      "vendor_tax_id": "0310000404",
+      "invoice_number": "HD-2026-0051",
+      "issue_date": "2026-03-23",
+      "subtotal": 1680000,
+      "tax_amount": 168000,
+      "total_amount": 1848000
+    }
+  },
+  {
+    "id": "bench-052",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm\nMã số thuế: 0310000505\nSố hóa đơn: HD-2026-0052\nNgày lập: 2026-04-24\nMô tả | SL | Đơn giá | Thành tiền\n- Cước vận chuyển lạnh tuyến HCM-BD | 5 | 1.500.000 | 7.500.000\n- Phí lưu kho bảo quản mát (Ngày) | 6 | 250.000 | 1.500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 9.000.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 720.000 VND\nTổng cộng: 9.720.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm",
+      "vendor_tax_id": "0310000505",
+      "invoice_number": "HD-2026-0052",
+      "issue_date": "2026-04-24",
+      "subtotal": 9000000,
+      "tax_amount": 720000,
+      "total_amount": 9720000
+    }
+  },
+  {
+    "id": "bench-053",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Thiết Bị Tự Động Hóa Test\nMã số thuế: 0310000606\nSố hóa đơn: HD-2026-0053\nNgày lập: 2026-05-25\nMô tả | SL | Đơn giá | Thành tiền\n- Phí lưu kho bảo quản mát (Ngày) | 6 | 250,000 | 1,500,000\n- Ly nhựa PP 500ml (Thùng) | 7 | 380,000 | 2,660,000\n- Ống hút sinh học bọc màng (Thùng) | 8 | 240,000 | 1,920,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 6,080,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 608,000 VND\nTổng cộng: 6,688,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Thiết Bị Tự Động Hóa Test",
+      "vendor_tax_id": "0310000606",
+      "invoice_number": "HD-2026-0053",
+      "issue_date": "2026-05-25",
+      "subtotal": 6080000,
+      "tax_amount": 608000,
+      "total_amount": 6688000
+    }
+  },
+  {
+    "id": "bench-054",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Bao Bì Mẫu Số 01\nMã số thuế: 0310000101\nSố hóa đơn: HD-2026-0054\nNgày lập: 2026-06-26\nMô tả | SL | Đơn giá | Thành tiền\n- Ly nhựa PP 500ml (Thùng) | 7 | 380.000 | 2.660.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 2.660.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 212.800 VND\nTổng cộng: 2.872.800 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Bao Bì Mẫu Số 01",
+      "vendor_tax_id": "0310000101",
+      "invoice_number": "HD-2026-0054",
+      "issue_date": "2026-06-26",
+      "subtotal": 2660000,
+      "tax_amount": 212800,
+      "total_amount": 2872800
+    }
+  },
+  {
+    "id": "bench-055",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": true,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Vận Tải Lạnh Anonymized\nMã số thuế: 0310000202\nSố hóa đơn: HD-2026-0055\nNgày lập: 2026-07-27\nMô tả | SL | Đơn giá | Thành tiền\n- Ống hút sinh học bọc màng (Thùng) | 8 | 240,000 | 1,920,000\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 1 | 850,000 | 850,000"
+      },
+      {
+        "page_number": 2,
+        "text": "TỔNG HỢP THANH TOÁN\nTạm tính: 2,770,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 277,000 VND\nTổng cộng: 3,047,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Vận Tải Lạnh Anonymized",
+      "vendor_tax_id": "0310000202",
+      "invoice_number": "HD-2026-0055",
+      "issue_date": "2026-07-27",
+      "subtotal": 2770000,
+      "tax_amount": 277000,
+      "total_amount": 3047000
+    }
+  },
+  {
+    "id": "bench-056",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Nhựa Công Nghiệp Demo\nMã số thuế: 0310000303\nSố hóa đơn: HD-2026-0056\nNgày lập: 2026-08-28\nMô tả | SL | Đơn giá | Thành tiền\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 1 | 850.000 | 850.000\n- Màng co nhiệt POF 15 micron (Cuộn) | 2 | 420.000 | 840.000\n- Cước vận chuyển lạnh tuyến HCM-BD | 3 | 1.500.000 | 4.500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 6.190.000 VND\nThuế suất: 0%\nTiền thuế GTGT: 0 VND\nTổng cộng: 6.190.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Nhựa Công Nghiệp Demo",
+      "vendor_tax_id": "0310000303",
+      "invoice_number": "HD-2026-0056",
+      "issue_date": "2026-08-28",
+      "subtotal": 6190000,
+      "tax_amount": 0,
+      "total_amount": 6190000
+    }
+  },
+  {
+    "id": "bench-057",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Hóa Chất Tổng Hợp Sample\nMã số thuế: 0310000404\nSố hóa đơn: HD-2026-0057\nNgày lập: 2026-09-01\nMô tả | SL | Đơn giá | Thành tiền\n- Màng co nhiệt POF 15 micron (Cuộn) | 2 | 420,000 | 840,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 840,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 84,000 VND\nTổng cộng: 924,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Hóa Chất Tổng Hợp Sample",
+      "vendor_tax_id": "0310000404",
+      "invoice_number": "HD-2026-0057",
+      "issue_date": "2026-09-01",
+      "subtotal": 840000,
+      "tax_amount": 84000,
+      "total_amount": 924000
+    }
+  },
+  {
+    "id": "bench-058",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm\nMã số thuế: 0310000505\nSố hóa đơn: HD-2026-0058\nNgày lập: 2026-10-02\nMô tả | SL | Đơn giá | Thành tiền\n- Cước vận chuyển lạnh tuyến HCM-BD | 3 | 1.500.000 | 4.500.000\n- Phí lưu kho bảo quản mát (Ngày) | 4 | 250.000 | 1.000.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 5.500.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 440.000 VND\nTổng cộng: 5.940.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm",
+      "vendor_tax_id": "0310000505",
+      "invoice_number": "HD-2026-0058",
+      "issue_date": "2026-10-02",
+      "subtotal": 5500000,
+      "tax_amount": 440000,
+      "total_amount": 5940000
+    }
+  },
+  {
+    "id": "bench-059",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Thiết Bị Tự Động Hóa Test\nMã số thuế: 0310000606\nSố hóa đơn: HD-2026-0059\nNgày lập: 2026-11-03\nMô tả | SL | Đơn giá | Thành tiền\n- Phí lưu kho bảo quản mát (Ngày) | 4 | 250,000 | 1,000,000\n- Ly nhựa PP 500ml (Thùng) | 5 | 380,000 | 1,900,000\n- Ống hút sinh học bọc màng (Thùng) | 6 | 240,000 | 1,440,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 4,340,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 434,000 VND\nTổng cộng: 4,774,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Thiết Bị Tự Động Hóa Test",
+      "vendor_tax_id": "0310000606",
+      "invoice_number": "HD-2026-0059",
+      "issue_date": "2026-11-03",
+      "subtotal": 4340000,
+      "tax_amount": 434000,
+      "total_amount": 4774000
+    }
+  },
+  {
+    "id": "bench-060",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": true,
+    "expect_reconciliation_error": true,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Bao Bì Mẫu Số 01\nMã số thuế: 0310000101\nSố hóa đơn: HD-2026-0060\nNgày lập: 2026-12-04\nMô tả | SL | Đơn giá | Thành tiền\n- Ly nhựa PP 500ml (Thùng) | 5 | 380.000 | 1.900.000"
+      },
+      {
+        "page_number": 2,
+        "text": "TỔNG HỢP THANH TOÁN\nTạm tính: 1.900.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 152.000 VND\nTổng cộng: 2.152.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Bao Bì Mẫu Số 01",
+      "vendor_tax_id": "0310000101",
+      "invoice_number": "HD-2026-0060",
+      "issue_date": "2026-12-04",
+      "subtotal": 1900000,
+      "tax_amount": 152000,
+      "total_amount": 2152000
+    }
+  },
+  {
+    "id": "bench-061",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Vận Tải Lạnh Anonymized\nMã số thuế: 0310000202\nSố hóa đơn: HD-2026-0061\nNgày lập: 2026-01-05\nMô tả | SL | Đơn giá | Thành tiền\n- Ống hút sinh học bọc màng (Thùng) | 6 | 240,000 | 1,440,000\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 7 | 850,000 | 5,950,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 7,390,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 739,000 VND\nTổng cộng: 8,129,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Vận Tải Lạnh Anonymized",
+      "vendor_tax_id": "0310000202",
+      "invoice_number": "HD-2026-0061",
+      "issue_date": "2026-01-05",
+      "subtotal": 7390000,
+      "tax_amount": 739000,
+      "total_amount": 8129000
+    }
+  },
+  {
+    "id": "bench-062",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Nhựa Công Nghiệp Demo\nMã số thuế: 0310000303\nSố hóa đơn: HD-2026-0062\nNgày lập: 2026-02-06\nMô tả | SL | Đơn giá | Thành tiền\n- Hạt nhựa PP nguyên sinh (Bao 25kg) | 7 | 850.000 | 5.950.000\n- Màng co nhiệt POF 15 micron (Cuộn) | 8 | 420.000 | 3.360.000\n- Cước vận chuyển lạnh tuyến HCM-BD | 1 | 1.500.000 | 1.500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 10.810.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 864.800 VND\nTổng cộng: 11.674.800 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Nhựa Công Nghiệp Demo",
+      "vendor_tax_id": "0310000303",
+      "invoice_number": "HD-2026-0062",
+      "issue_date": "2026-02-06",
+      "subtotal": 10810000,
+      "tax_amount": 864800,
+      "total_amount": 11674800
+    }
+  },
+  {
+    "id": "bench-063",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty CP Hóa Chất Tổng Hợp Sample\nMã số thuế: 0310000404\nSố hóa đơn: HD-2026-0063\nNgày lập: 2026-03-07\nMô tả | SL | Đơn giá | Thành tiền\n- Màng co nhiệt POF 15 micron (Cuộn) | 8 | 420,000 | 3,360,000\nTỔNG HỢP THANH TOÁN\nTạm tính: 3,360,000 VND\nThuế suất: 0%\nTiền thuế GTGT: 0 VND\nTổng cộng: 3,360,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty CP Hóa Chất Tổng Hợp Sample",
+      "vendor_tax_id": "0310000404",
+      "invoice_number": "HD-2026-0063",
+      "issue_date": "2026-03-07",
+      "subtotal": 3360000,
+      "tax_amount": 0,
+      "total_amount": 3360000
+    }
+  },
+  {
+    "id": "bench-064",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm\nMã số thuế: 0310000505\nSố hóa đơn: HD-2026-0064\nNgày lập: 2026-04-08\nMô tả | SL | Đơn giá | Thành tiền\n- Cước vận chuyển lạnh tuyến HCM-BD | 1 | 1.500.000 | 1.500.000\n- Phí lưu kho bảo quản mát (Ngày) | 2 | 250.000 | 500.000\nTỔNG HỢP THANH TOÁN\nTạm tính: 2.000.000 VND\nThuế suất: 8%\nTiền thuế GTGT: 160.000 VND\nTổng cộng: 2.160.000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Doanh Nghiệp Tư Nhân Kho Vận Thử Nghiệm",
+      "vendor_tax_id": "0310000505",
+      "invoice_number": "HD-2026-0064",
+      "issue_date": "2026-04-08",
+      "subtotal": 2000000,
+      "tax_amount": 160000,
+      "total_amount": 2160000
+    }
+  },
+  {
+    "id": "bench-065",
+    "locale": "vi",
+    "currency": "VND",
+    "multi_page": true,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "HÓA ĐƠN GIÁ TRỊ GIA TĂNG (MẪU ẨN DANH)\nNhà cung cấp: Công ty TNHH Thiết Bị Tự Động Hóa Test\nMã số thuế: 0310000606\nSố hóa đơn: HD-2026-0065\nNgày lập: 2026-05-09\nMô tả | SL | Đơn giá | Thành tiền\n- Phí lưu kho bảo quản mát (Ngày) | 2 | 250,000 | 500,000\n- Ly nhựa PP 500ml (Thùng) | 3 | 380,000 | 1,140,000\n- Ống hút sinh học bọc màng (Thùng) | 4 | 240,000 | 960,000"
+      },
+      {
+        "page_number": 2,
+        "text": "TỔNG HỢP THANH TOÁN\nTạm tính: 2,600,000 VND\nThuế suất: 10%\nTiền thuế GTGT: 260,000 VND\nTổng cộng: 2,860,000 VND"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Công ty TNHH Thiết Bị Tự Động Hóa Test",
+      "vendor_tax_id": "0310000606",
+      "invoice_number": "HD-2026-0065",
+      "issue_date": "2026-05-09",
+      "subtotal": 2600000,
+      "tax_amount": 260000,
+      "total_amount": 2860000
+    }
+  },
+  {
+    "id": "bench-066",
+    "locale": "en",
+    "currency": "EUR",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Pacific Polymer Supply Sample Inc.\nTax ID: SG77000333\nInvoice No: INV-2026-0066\nIssue Date: 2026-06-10\nDescription | Qty | Unit Price | Line Total\n- Food-grade resin granules (Ton) | 3 | 980 | 2,940\nSubtotal: 2,940 EUR\nVAT (10%): 294 EUR\nGrand Total: 3,234 EUR"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Pacific Polymer Supply Sample Inc.",
+      "vendor_tax_id": "SG77000333",
+      "invoice_number": "INV-2026-0066",
+      "issue_date": "2026-06-10",
+      "subtotal": 2940,
+      "tax_amount": 294,
+      "total_amount": 3234
+    }
+  },
+  {
+    "id": "bench-067",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: EuroLogistics Anonymized GmbH\nTax ID: DE66000444\nInvoice No: INV-2026-0067\nIssue Date: 2026-07-11\nDescription | Qty | Unit Price | Line Total\n- Cold storage handling surcharge | 4 | 180 | 720\n- Corrugated shipping cartons (Pallet) | 5 | 450 | 2,250\nSubtotal: 2,970 USD\nVAT (10%): 297 USD\nGrand Total: 3,267 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "EuroLogistics Anonymized GmbH",
+      "vendor_tax_id": "DE66000444",
+      "invoice_number": "INV-2026-0067",
+      "issue_date": "2026-07-11",
+      "subtotal": 2970,
+      "tax_amount": 297,
+      "total_amount": 3267
+    }
+  },
+  {
+    "id": "bench-068",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Acme Packaging Synthetic Ltd.\nTax ID: US99000111\nInvoice No: INV-2026-0068\nIssue Date: 2026-08-12\nDescription | Qty | Unit Price | Line Total\n- Corrugated shipping cartons (Pallet) | 5 | 450 | 2,250\n- Refrigerated haulage service | 6 | 1,200 | 7,200\n- Food-grade resin granules (Ton) | 7 | 980 | 6,860\nSubtotal: 16,310 USD\nVAT (10%): 1,631 USD\nGrand Total: 17,941 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Acme Packaging Synthetic Ltd.",
+      "vendor_tax_id": "US99000111",
+      "invoice_number": "INV-2026-0068",
+      "issue_date": "2026-08-12",
+      "subtotal": 16310,
+      "tax_amount": 1631,
+      "total_amount": 17941
+    }
+  },
+  {
+    "id": "bench-069",
+    "locale": "en",
+    "currency": "EUR",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Northstar Cold Chain Demo Corp.\nTax ID: EU88000222\nInvoice No: INV-2026-0069\nIssue Date: 2026-09-13\nDescription | Qty | Unit Price | Line Total\n- Refrigerated haulage service | 6 | 1,200 | 7,200\nSubtotal: 7,200 EUR\nVAT (10%): 720 EUR\nGrand Total: 7,920 EUR"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Northstar Cold Chain Demo Corp.",
+      "vendor_tax_id": "EU88000222",
+      "invoice_number": "INV-2026-0069",
+      "issue_date": "2026-09-13",
+      "subtotal": 7200,
+      "tax_amount": 720,
+      "total_amount": 7920
+    }
+  },
+  {
+    "id": "bench-070",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": true,
+    "expect_reconciliation_error": true,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Pacific Polymer Supply Sample Inc.\nTax ID: SG77000333\nInvoice No: INV-2026-0070\nIssue Date: 2026-10-14\nDescription | Qty | Unit Price | Line Total\n- Food-grade resin granules (Ton) | 7 | 980 | 6,860\n- Cold storage handling surcharge | 8 | 180 | 1,440"
+      },
+      {
+        "page_number": 2,
+        "text": "Subtotal: 8,300 USD\nVAT (0%): 0 USD\nGrand Total: 8,350 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Pacific Polymer Supply Sample Inc.",
+      "vendor_tax_id": "SG77000333",
+      "invoice_number": "INV-2026-0070",
+      "issue_date": "2026-10-14",
+      "subtotal": 8300,
+      "tax_amount": 0,
+      "total_amount": 8350
+    }
+  },
+  {
+    "id": "bench-071",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: EuroLogistics Anonymized GmbH\nTax ID: DE66000444\nInvoice No: INV-2026-0071\nIssue Date: 2026-11-15\nDescription | Qty | Unit Price | Line Total\n- Cold storage handling surcharge | 8 | 180 | 1,440\n- Corrugated shipping cartons (Pallet) | 1 | 450 | 450\n- Refrigerated haulage service | 2 | 1,200 | 2,400\nSubtotal: 4,290 USD\nVAT (10%): 429 USD\nGrand Total: 4,719 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "EuroLogistics Anonymized GmbH",
+      "vendor_tax_id": "DE66000444",
+      "invoice_number": "INV-2026-0071",
+      "issue_date": "2026-11-15",
+      "subtotal": 4290,
+      "tax_amount": 429,
+      "total_amount": 4719
+    }
+  },
+  {
+    "id": "bench-072",
+    "locale": "en",
+    "currency": "EUR",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Acme Packaging Synthetic Ltd.\nTax ID: US99000111\nInvoice No: INV-2026-0072\nIssue Date: 2026-12-16\nDescription | Qty | Unit Price | Line Total\n- Corrugated shipping cartons (Pallet) | 1 | 450 | 450\nSubtotal: 450 EUR\nVAT (10%): 45 EUR\nGrand Total: 495 EUR"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Acme Packaging Synthetic Ltd.",
+      "vendor_tax_id": "US99000111",
+      "invoice_number": "INV-2026-0072",
+      "issue_date": "2026-12-16",
+      "subtotal": 450,
+      "tax_amount": 45,
+      "total_amount": 495
+    }
+  },
+  {
+    "id": "bench-073",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Northstar Cold Chain Demo Corp.\nTax ID: EU88000222\nInvoice No: INV-2026-0073\nIssue Date: 2026-01-17\nDescription | Qty | Unit Price | Line Total\n- Refrigerated haulage service | 2 | 1,200 | 2,400\n- Food-grade resin granules (Ton) | 3 | 980 | 2,940\nSubtotal: 5,340 USD\nVAT (10%): 534 USD\nGrand Total: 5,874 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Northstar Cold Chain Demo Corp.",
+      "vendor_tax_id": "EU88000222",
+      "invoice_number": "INV-2026-0073",
+      "issue_date": "2026-01-17",
+      "subtotal": 5340,
+      "tax_amount": 534,
+      "total_amount": 5874
+    }
+  },
+  {
+    "id": "bench-074",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Pacific Polymer Supply Sample Inc.\nTax ID: SG77000333\nInvoice No: INV-2026-0074\nIssue Date: 2026-02-18\nDescription | Qty | Unit Price | Line Total\n- Food-grade resin granules (Ton) | 3 | 980 | 2,940\n- Cold storage handling surcharge | 4 | 180 | 720\n- Corrugated shipping cartons (Pallet) | 5 | 450 | 2,250\nSubtotal: 5,910 USD\nVAT (10%): 591 USD\nGrand Total: 6,501 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Pacific Polymer Supply Sample Inc.",
+      "vendor_tax_id": "SG77000333",
+      "invoice_number": "INV-2026-0074",
+      "issue_date": "2026-02-18",
+      "subtotal": 5910,
+      "tax_amount": 591,
+      "total_amount": 6501
+    }
+  },
+  {
+    "id": "bench-075",
+    "locale": "en",
+    "currency": "EUR",
+    "multi_page": true,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: EuroLogistics Anonymized GmbH\nTax ID: DE66000444\nInvoice No: INV-2026-0075\nIssue Date: 2026-03-19\nDescription | Qty | Unit Price | Line Total\n- Cold storage handling surcharge | 4 | 180 | 720"
+      },
+      {
+        "page_number": 2,
+        "text": "Subtotal: 720 EUR\nVAT (10%): 72 EUR\nGrand Total: 792 EUR"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "EuroLogistics Anonymized GmbH",
+      "vendor_tax_id": "DE66000444",
+      "invoice_number": "INV-2026-0075",
+      "issue_date": "2026-03-19",
+      "subtotal": 720,
+      "tax_amount": 72,
+      "total_amount": 792
+    }
+  },
+  {
+    "id": "bench-076",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Acme Packaging Synthetic Ltd.\nTax ID: US99000111\nInvoice No: INV-2026-0076\nIssue Date: 2026-04-20\nDescription | Qty | Unit Price | Line Total\n- Corrugated shipping cartons (Pallet) | 5 | 450 | 2,250\n- Refrigerated haulage service | 6 | 1,200 | 7,200\nSubtotal: 9,450 USD\nVAT (10%): 945 USD\nGrand Total: 10,395 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Acme Packaging Synthetic Ltd.",
+      "vendor_tax_id": "US99000111",
+      "invoice_number": "INV-2026-0076",
+      "issue_date": "2026-04-20",
+      "subtotal": 9450,
+      "tax_amount": 945,
+      "total_amount": 10395
+    }
+  },
+  {
+    "id": "bench-077",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Northstar Cold Chain Demo Corp.\nTax ID: EU88000222\nInvoice No: INV-2026-0077\nIssue Date: 2026-05-21\nDescription | Qty | Unit Price | Line Total\n- Refrigerated haulage service | 6 | 1,200 | 7,200\n- Food-grade resin granules (Ton) | 7 | 980 | 6,860\n- Cold storage handling surcharge | 8 | 180 | 1,440\nSubtotal: 15,500 USD\nVAT (0%): 0 USD\nGrand Total: 15,500 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Northstar Cold Chain Demo Corp.",
+      "vendor_tax_id": "EU88000222",
+      "invoice_number": "INV-2026-0077",
+      "issue_date": "2026-05-21",
+      "subtotal": 15500,
+      "tax_amount": 0,
+      "total_amount": 15500
+    }
+  },
+  {
+    "id": "bench-078",
+    "locale": "en",
+    "currency": "EUR",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Pacific Polymer Supply Sample Inc.\nTax ID: SG77000333\nInvoice No: INV-2026-0078\nIssue Date: 2026-06-22\nDescription | Qty | Unit Price | Line Total\n- Food-grade resin granules (Ton) | 7 | 980 | 6,860\nSubtotal: 6,860 EUR\nVAT (10%): 686 EUR\nGrand Total: 7,546 EUR"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Pacific Polymer Supply Sample Inc.",
+      "vendor_tax_id": "SG77000333",
+      "invoice_number": "INV-2026-0078",
+      "issue_date": "2026-06-22",
+      "subtotal": 6860,
+      "tax_amount": 686,
+      "total_amount": 7546
+    }
+  },
+  {
+    "id": "bench-079",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: EuroLogistics Anonymized GmbH\nTax ID: DE66000444\nInvoice No: INV-2026-0079\nIssue Date: 2026-07-23\nDescription | Qty | Unit Price | Line Total\n- Cold storage handling surcharge | 8 | 180 | 1,440\n- Corrugated shipping cartons (Pallet) | 1 | 450 | 450\nSubtotal: 1,890 USD\nVAT (10%): 189 USD\nGrand Total: 2,079 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "EuroLogistics Anonymized GmbH",
+      "vendor_tax_id": "DE66000444",
+      "invoice_number": "INV-2026-0079",
+      "issue_date": "2026-07-23",
+      "subtotal": 1890,
+      "tax_amount": 189,
+      "total_amount": 2079
+    }
+  },
+  {
+    "id": "bench-080",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": true,
+    "expect_reconciliation_error": true,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Acme Packaging Synthetic Ltd.\nTax ID: US99000111\nInvoice No: INV-2026-0080\nIssue Date: 2026-08-24\nDescription | Qty | Unit Price | Line Total\n- Corrugated shipping cartons (Pallet) | 1 | 450 | 450\n- Refrigerated haulage service | 2 | 1,200 | 2,400\n- Food-grade resin granules (Ton) | 3 | 980 | 2,940"
+      },
+      {
+        "page_number": 2,
+        "text": "Subtotal: 5,790 USD\nVAT (10%): 579 USD\nGrand Total: 6,419 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Acme Packaging Synthetic Ltd.",
+      "vendor_tax_id": "US99000111",
+      "invoice_number": "INV-2026-0080",
+      "issue_date": "2026-08-24",
+      "subtotal": 5790,
+      "tax_amount": 579,
+      "total_amount": 6419
+    }
+  },
+  {
+    "id": "bench-081",
+    "locale": "en",
+    "currency": "EUR",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Northstar Cold Chain Demo Corp.\nTax ID: EU88000222\nInvoice No: INV-2026-0081\nIssue Date: 2026-09-25\nDescription | Qty | Unit Price | Line Total\n- Refrigerated haulage service | 2 | 1,200 | 2,400\nSubtotal: 2,400 EUR\nVAT (10%): 240 EUR\nGrand Total: 2,640 EUR"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Northstar Cold Chain Demo Corp.",
+      "vendor_tax_id": "EU88000222",
+      "invoice_number": "INV-2026-0081",
+      "issue_date": "2026-09-25",
+      "subtotal": 2400,
+      "tax_amount": 240,
+      "total_amount": 2640
+    }
+  },
+  {
+    "id": "bench-082",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Pacific Polymer Supply Sample Inc.\nTax ID: SG77000333\nInvoice No: INV-2026-0082\nIssue Date: 2026-10-26\nDescription | Qty | Unit Price | Line Total\n- Food-grade resin granules (Ton) | 3 | 980 | 2,940\n- Cold storage handling surcharge | 4 | 180 | 720\nSubtotal: 3,660 USD\nVAT (10%): 366 USD\nGrand Total: 4,026 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Pacific Polymer Supply Sample Inc.",
+      "vendor_tax_id": "SG77000333",
+      "invoice_number": "INV-2026-0082",
+      "issue_date": "2026-10-26",
+      "subtotal": 3660,
+      "tax_amount": 366,
+      "total_amount": 4026
+    }
+  },
+  {
+    "id": "bench-083",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: EuroLogistics Anonymized GmbH\nTax ID: DE66000444\nInvoice No: INV-2026-0083\nIssue Date: 2026-11-27\nDescription | Qty | Unit Price | Line Total\n- Cold storage handling surcharge | 4 | 180 | 720\n- Corrugated shipping cartons (Pallet) | 5 | 450 | 2,250\n- Refrigerated haulage service | 6 | 1,200 | 7,200\nSubtotal: 10,170 USD\nVAT (10%): 1,017 USD\nGrand Total: 11,187 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "EuroLogistics Anonymized GmbH",
+      "vendor_tax_id": "DE66000444",
+      "invoice_number": "INV-2026-0083",
+      "issue_date": "2026-11-27",
+      "subtotal": 10170,
+      "tax_amount": 1017,
+      "total_amount": 11187
+    }
+  },
+  {
+    "id": "bench-084",
+    "locale": "en",
+    "currency": "EUR",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Acme Packaging Synthetic Ltd.\nTax ID: US99000111\nInvoice No: INV-2026-0084\nIssue Date: 2026-12-28\nDescription | Qty | Unit Price | Line Total\n- Corrugated shipping cartons (Pallet) | 5 | 450 | 2,250\nSubtotal: 2,250 EUR\nVAT (0%): 0 EUR\nGrand Total: 2,250 EUR"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Acme Packaging Synthetic Ltd.",
+      "vendor_tax_id": "US99000111",
+      "invoice_number": "INV-2026-0084",
+      "issue_date": "2026-12-28",
+      "subtotal": 2250,
+      "tax_amount": 0,
+      "total_amount": 2250
+    }
+  },
+  {
+    "id": "bench-085",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": true,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Northstar Cold Chain Demo Corp.\nTax ID: EU88000222\nInvoice No: INV-2026-0085\nIssue Date: 2026-01-01\nDescription | Qty | Unit Price | Line Total\n- Refrigerated haulage service | 6 | 1,200 | 7,200\n- Food-grade resin granules (Ton) | 7 | 980 | 6,860"
+      },
+      {
+        "page_number": 2,
+        "text": "Subtotal: 14,060 USD\nVAT (10%): 1,406 USD\nGrand Total: 15,466 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Northstar Cold Chain Demo Corp.",
+      "vendor_tax_id": "EU88000222",
+      "invoice_number": "INV-2026-0085",
+      "issue_date": "2026-01-01",
+      "subtotal": 14060,
+      "tax_amount": 1406,
+      "total_amount": 15466
+    }
+  },
+  {
+    "id": "bench-086",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Pacific Polymer Supply Sample Inc.\nTax ID: SG77000333\nInvoice No: INV-2026-0086\nIssue Date: 2026-02-02\nDescription | Qty | Unit Price | Line Total\n- Food-grade resin granules (Ton) | 7 | 980 | 6,860\n- Cold storage handling surcharge | 8 | 180 | 1,440\n- Corrugated shipping cartons (Pallet) | 1 | 450 | 450\nSubtotal: 8,750 USD\nVAT (10%): 875 USD\nGrand Total: 9,625 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Pacific Polymer Supply Sample Inc.",
+      "vendor_tax_id": "SG77000333",
+      "invoice_number": "INV-2026-0086",
+      "issue_date": "2026-02-02",
+      "subtotal": 8750,
+      "tax_amount": 875,
+      "total_amount": 9625
+    }
+  },
+  {
+    "id": "bench-087",
+    "locale": "en",
+    "currency": "EUR",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: EuroLogistics Anonymized GmbH\nTax ID: DE66000444\nInvoice No: INV-2026-0087\nIssue Date: 2026-03-03\nDescription | Qty | Unit Price | Line Total\n- Cold storage handling surcharge | 8 | 180 | 1,440\nSubtotal: 1,440 EUR\nVAT (10%): 144 EUR\nGrand Total: 1,584 EUR"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "EuroLogistics Anonymized GmbH",
+      "vendor_tax_id": "DE66000444",
+      "invoice_number": "INV-2026-0087",
+      "issue_date": "2026-03-03",
+      "subtotal": 1440,
+      "tax_amount": 144,
+      "total_amount": 1584
+    }
+  },
+  {
+    "id": "bench-088",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Acme Packaging Synthetic Ltd.\nTax ID: US99000111\nInvoice No: INV-2026-0088\nIssue Date: 2026-04-04\nDescription | Qty | Unit Price | Line Total\n- Corrugated shipping cartons (Pallet) | 1 | 450 | 450\n- Refrigerated haulage service | 2 | 1,200 | 2,400\nSubtotal: 2,850 USD\nVAT (10%): 285 USD\nGrand Total: 3,135 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Acme Packaging Synthetic Ltd.",
+      "vendor_tax_id": "US99000111",
+      "invoice_number": "INV-2026-0088",
+      "issue_date": "2026-04-04",
+      "subtotal": 2850,
+      "tax_amount": 285,
+      "total_amount": 3135
+    }
+  },
+  {
+    "id": "bench-089",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Northstar Cold Chain Demo Corp.\nTax ID: EU88000222\nInvoice No: INV-2026-0089\nIssue Date: 2026-05-05\nDescription | Qty | Unit Price | Line Total\n- Refrigerated haulage service | 2 | 1,200 | 2,400\n- Food-grade resin granules (Ton) | 3 | 980 | 2,940\n- Cold storage handling surcharge | 4 | 180 | 720\nSubtotal: 6,060 USD\nVAT (10%): 606 USD\nGrand Total: 6,666 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Northstar Cold Chain Demo Corp.",
+      "vendor_tax_id": "EU88000222",
+      "invoice_number": "INV-2026-0089",
+      "issue_date": "2026-05-05",
+      "subtotal": 6060,
+      "tax_amount": 606,
+      "total_amount": 6666
+    }
+  },
+  {
+    "id": "bench-090",
+    "locale": "en",
+    "currency": "EUR",
+    "multi_page": true,
+    "expect_reconciliation_error": true,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Pacific Polymer Supply Sample Inc.\nTax ID: SG77000333\nInvoice No: INV-2026-0090\nIssue Date: 2026-06-06\nDescription | Qty | Unit Price | Line Total\n- Food-grade resin granules (Ton) | 3 | 980 | 2,940"
+      },
+      {
+        "page_number": 2,
+        "text": "Subtotal: 2,940 EUR\nVAT (10%): 294 EUR\nGrand Total: 3,284 EUR"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Pacific Polymer Supply Sample Inc.",
+      "vendor_tax_id": "SG77000333",
+      "invoice_number": "INV-2026-0090",
+      "issue_date": "2026-06-06",
+      "subtotal": 2940,
+      "tax_amount": 294,
+      "total_amount": 3284
+    }
+  },
+  {
+    "id": "bench-091",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: EuroLogistics Anonymized GmbH\nTax ID: DE66000444\nInvoice No: INV-2026-0091\nIssue Date: 2026-07-07\nDescription | Qty | Unit Price | Line Total\n- Cold storage handling surcharge | 4 | 180 | 720\n- Corrugated shipping cartons (Pallet) | 5 | 450 | 2,250\nSubtotal: 2,970 USD\nVAT (0%): 0 USD\nGrand Total: 2,970 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "EuroLogistics Anonymized GmbH",
+      "vendor_tax_id": "DE66000444",
+      "invoice_number": "INV-2026-0091",
+      "issue_date": "2026-07-07",
+      "subtotal": 2970,
+      "tax_amount": 0,
+      "total_amount": 2970
+    }
+  },
+  {
+    "id": "bench-092",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Acme Packaging Synthetic Ltd.\nTax ID: US99000111\nInvoice No: INV-2026-0092\nIssue Date: 2026-08-08\nDescription | Qty | Unit Price | Line Total\n- Corrugated shipping cartons (Pallet) | 5 | 450 | 2,250\n- Refrigerated haulage service | 6 | 1,200 | 7,200\n- Food-grade resin granules (Ton) | 7 | 980 | 6,860\nSubtotal: 16,310 USD\nVAT (10%): 1,631 USD\nGrand Total: 17,941 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Acme Packaging Synthetic Ltd.",
+      "vendor_tax_id": "US99000111",
+      "invoice_number": "INV-2026-0092",
+      "issue_date": "2026-08-08",
+      "subtotal": 16310,
+      "tax_amount": 1631,
+      "total_amount": 17941
+    }
+  },
+  {
+    "id": "bench-093",
+    "locale": "en",
+    "currency": "EUR",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Northstar Cold Chain Demo Corp.\nTax ID: EU88000222\nInvoice No: INV-2026-0093\nIssue Date: 2026-09-09\nDescription | Qty | Unit Price | Line Total\n- Refrigerated haulage service | 6 | 1,200 | 7,200\nSubtotal: 7,200 EUR\nVAT (10%): 720 EUR\nGrand Total: 7,920 EUR"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Northstar Cold Chain Demo Corp.",
+      "vendor_tax_id": "EU88000222",
+      "invoice_number": "INV-2026-0093",
+      "issue_date": "2026-09-09",
+      "subtotal": 7200,
+      "tax_amount": 720,
+      "total_amount": 7920
+    }
+  },
+  {
+    "id": "bench-094",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Pacific Polymer Supply Sample Inc.\nTax ID: SG77000333\nInvoice No: INV-2026-0094\nIssue Date: 2026-10-10\nDescription | Qty | Unit Price | Line Total\n- Food-grade resin granules (Ton) | 7 | 980 | 6,860\n- Cold storage handling surcharge | 8 | 180 | 1,440\nSubtotal: 8,300 USD\nVAT (10%): 830 USD\nGrand Total: 9,130 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Pacific Polymer Supply Sample Inc.",
+      "vendor_tax_id": "SG77000333",
+      "invoice_number": "INV-2026-0094",
+      "issue_date": "2026-10-10",
+      "subtotal": 8300,
+      "tax_amount": 830,
+      "total_amount": 9130
+    }
+  },
+  {
+    "id": "bench-095",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": true,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: EuroLogistics Anonymized GmbH\nTax ID: DE66000444\nInvoice No: INV-2026-0095\nIssue Date: 2026-11-11\nDescription | Qty | Unit Price | Line Total\n- Cold storage handling surcharge | 8 | 180 | 1,440\n- Corrugated shipping cartons (Pallet) | 1 | 450 | 450\n- Refrigerated haulage service | 2 | 1,200 | 2,400"
+      },
+      {
+        "page_number": 2,
+        "text": "Subtotal: 4,290 USD\nVAT (10%): 429 USD\nGrand Total: 4,719 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "EuroLogistics Anonymized GmbH",
+      "vendor_tax_id": "DE66000444",
+      "invoice_number": "INV-2026-0095",
+      "issue_date": "2026-11-11",
+      "subtotal": 4290,
+      "tax_amount": 429,
+      "total_amount": 4719
+    }
+  },
+  {
+    "id": "bench-096",
+    "locale": "en",
+    "currency": "EUR",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Acme Packaging Synthetic Ltd.\nTax ID: US99000111\nInvoice No: INV-2026-0096\nIssue Date: 2026-12-12\nDescription | Qty | Unit Price | Line Total\n- Corrugated shipping cartons (Pallet) | 1 | 450 | 450\nSubtotal: 450 EUR\nVAT (10%): 45 EUR\nGrand Total: 495 EUR"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Acme Packaging Synthetic Ltd.",
+      "vendor_tax_id": "US99000111",
+      "invoice_number": "INV-2026-0096",
+      "issue_date": "2026-12-12",
+      "subtotal": 450,
+      "tax_amount": 45,
+      "total_amount": 495
+    }
+  },
+  {
+    "id": "bench-097",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Northstar Cold Chain Demo Corp.\nTax ID: EU88000222\nInvoice No: INV-2026-0097\nIssue Date: 2026-01-13\nDescription | Qty | Unit Price | Line Total\n- Refrigerated haulage service | 2 | 1,200 | 2,400\n- Food-grade resin granules (Ton) | 3 | 980 | 2,940\nSubtotal: 5,340 USD\nVAT (10%): 534 USD\nGrand Total: 5,874 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Northstar Cold Chain Demo Corp.",
+      "vendor_tax_id": "EU88000222",
+      "invoice_number": "INV-2026-0097",
+      "issue_date": "2026-01-13",
+      "subtotal": 5340,
+      "tax_amount": 534,
+      "total_amount": 5874
+    }
+  },
+  {
+    "id": "bench-098",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Pacific Polymer Supply Sample Inc.\nTax ID: SG77000333\nInvoice No: INV-2026-0098\nIssue Date: 2026-02-14\nDescription | Qty | Unit Price | Line Total\n- Food-grade resin granules (Ton) | 3 | 980 | 2,940\n- Cold storage handling surcharge | 4 | 180 | 720\n- Corrugated shipping cartons (Pallet) | 5 | 450 | 2,250\nSubtotal: 5,910 USD\nVAT (0%): 0 USD\nGrand Total: 5,910 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Pacific Polymer Supply Sample Inc.",
+      "vendor_tax_id": "SG77000333",
+      "invoice_number": "INV-2026-0098",
+      "issue_date": "2026-02-14",
+      "subtotal": 5910,
+      "tax_amount": 0,
+      "total_amount": 5910
+    }
+  },
+  {
+    "id": "bench-099",
+    "locale": "en",
+    "currency": "EUR",
+    "multi_page": false,
+    "expect_reconciliation_error": false,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: EuroLogistics Anonymized GmbH\nTax ID: DE66000444\nInvoice No: INV-2026-0099\nIssue Date: 2026-03-15\nDescription | Qty | Unit Price | Line Total\n- Cold storage handling surcharge | 4 | 180 | 720\nSubtotal: 720 EUR\nVAT (10%): 72 EUR\nGrand Total: 792 EUR"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "EuroLogistics Anonymized GmbH",
+      "vendor_tax_id": "DE66000444",
+      "invoice_number": "INV-2026-0099",
+      "issue_date": "2026-03-15",
+      "subtotal": 720,
+      "tax_amount": 72,
+      "total_amount": 792
+    }
+  },
+  {
+    "id": "bench-100",
+    "locale": "en",
+    "currency": "USD",
+    "multi_page": true,
+    "expect_reconciliation_error": true,
+    "pages": [
+      {
+        "page_number": 1,
+        "text": "COMMERCIAL INVOICE (ANONYMIZED BENCHMARK)\nVendor: Acme Packaging Synthetic Ltd.\nTax ID: US99000111\nInvoice No: INV-2026-0100\nIssue Date: 2026-04-16\nDescription | Qty | Unit Price | Line Total\n- Corrugated shipping cartons (Pallet) | 5 | 450 | 2,250\n- Refrigerated haulage service | 6 | 1,200 | 7,200"
+      },
+      {
+        "page_number": 2,
+        "text": "Subtotal: 9,450 USD\nVAT (10%): 945 USD\nGrand Total: 10,445 USD"
+      }
+    ],
+    "ground_truth": {
+      "vendor_name": "Acme Packaging Synthetic Ltd.",
+      "vendor_tax_id": "US99000111",
+      "invoice_number": "INV-2026-0100",
+      "issue_date": "2026-04-16",
+      "subtotal": 9450,
+      "tax_amount": 945,
+      "total_amount": 10445
+    }
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "name": "veridoc-ai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test worker/test/api.test.mjs",
+    "eval:generate": "node eval/generate_dataset.mjs",
+    "eval": "node eval/run_eval.mjs",
+    "backup:d1": "bash scripts/backup-d1.sh",
+    "restore:verify": "bash scripts/test-restore-d1.sh"
+  },
+  "devDependencies": {
+    "sql.js": "^1.12.0"
+  }
+}

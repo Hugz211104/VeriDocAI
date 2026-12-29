@@ -13,6 +13,7 @@ import {
   Search,
   Send,
   ShieldAlert,
+  Unlock,
   XCircle,
 } from 'lucide-react';
 import type {
@@ -31,6 +32,7 @@ interface SplitViewInspectorProps {
   jumpTarget?: { docId: string; page: number; highlight?: string; seq: number } | null;
   onSave: (extracted: ExtractedInvoice) => Promise<void>;
   onApprove: (forceOverride: boolean) => Promise<void>;
+  onReopen: (reason: string) => Promise<void>;
   onRetry: () => Promise<void>;
 }
 
@@ -54,6 +56,7 @@ export function SplitViewInspector({
   jumpTarget,
   onSave,
   onApprove,
+  onReopen,
   onRetry,
 }: SplitViewInspectorProps) {
   const t = MESSAGES[lang].inspector;
@@ -80,8 +83,16 @@ export function SplitViewInspector({
     }
   }, [jumpTarget, doc.id, doc.pages.length]);
 
-  const canEdit = role === 'OWNER' || role === 'REVIEWER';
+  const isLocked = doc.status === 'APPROVED';
+  const canEdit = (role === 'OWNER' || role === 'REVIEWER') && !isLocked;
   const canOverride = role === 'OWNER';
+
+  const triggerReopen = () => {
+    const reason = window.prompt(t.reopenPrompt);
+    if (reason && reason.trim().length >= 3) {
+      void onReopen(reason.trim());
+    }
+  };
   const docType = draft?.document_type ?? doc.document_type ?? 'INVOICE';
   const isInvoice = docType === 'INVOICE';
   const meta = draft?.document_meta ?? null;
@@ -251,7 +262,9 @@ export function SplitViewInspector({
               <span className="font-mono text-brand-ink">{doc.latency_ms ?? 0} ms</span> ·{' '}
               {t.tokensLabel}{' '}
               <span className="font-mono text-brand-ink">
-                {(doc.extraction?.token_usage?.total_tokens ?? 0).toLocaleString()}
+                {doc.extraction?.token_usage?.total_tokens != null
+                  ? doc.extraction.token_usage.total_tokens.toLocaleString()
+                  : '—'}
               </span>
             </span>
           </div>
@@ -280,11 +293,29 @@ export function SplitViewInspector({
                 </span>
               </div>
               {doc.status === 'APPROVED' && (
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-medium text-emerald-700">
-                  {t.approvedBy(doc.extraction?.approved_by ?? '')}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-medium text-emerald-700">
+                    {t.approvedBy(doc.extraction?.approved_by ?? '')}
+                  </span>
+                  {canOverride && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={triggerReopen}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-40"
+                    >
+                      <Unlock className="h-3 w-3" aria-hidden="true" />
+                      {t.reopenBtn}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
+            {isLocked && (
+              <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-1.5 text-[11px] font-medium text-amber-900">
+                {t.lockedNotice}
+              </p>
+            )}
             <div className="grid gap-2 sm:grid-cols-2">
               {reconciliation.checks.map((c) => (
                 <div

@@ -1,0 +1,73 @@
+{
+  "evaluated_at": "2026-12-29T21:25:06.142Z",
+  "samples": 100,
+  "field_accuracy": {
+    "vendor_name": 1,
+    "vendor_tax_id": 1,
+    "invoice_number": 1,
+    "issue_date": 1,
+    "subtotal": 1,
+    "tax_amount": 1,
+    "total_amount": 1
+  },
+  "reconciliation_error_recall": 1,
+  "reconciliation_false_positive_rate": 0,
+  "gate_passed": true,
+  "gate_checks": [
+    {
+      "check": "field:vendor_name",
+      "pass": true,
+      "actual": 1,
+      "required": 0.96
+    },
+    {
+      "check": "field:vendor_tax_id",
+      "pass": true,
+      "actual": 1,
+      "required": 0.98
+    },
+    {
+      "check": "field:invoice_number",
+      "pass": true,
+      "actual": 1,
+      "required": 0.98
+    },
+    {
+      "check": "field:issue_date",
+      "pass": true,
+      "actual": 1,
+      "required": 0.96
+    },
+    {
+      "check": "field:subtotal",
+      "pass": true,
+      "actual": 1,
+      "required": 0.98
+    },
+    {
+      "check": "field:tax_amount",
+      "pass": true,
+      "actual": 1,
+      "required": 0.98
+    },
+    {
+      "check": "field:total_amount",
+      "pass": true,
+      "actual": 1,
+      "required": 0.99
+    },
+    {
+      "check": "reconciliation_error_recall",
+      "pass": true,
+      "actual": 1,
+      "required": 1
+    },
+    {
+      "check": "reconciliation_false_positive_rate",
+      "pass": true,
+      "actual": 0,
+      "required": 0.02
+    }
+  ],
+  "sample_failures": []
+}

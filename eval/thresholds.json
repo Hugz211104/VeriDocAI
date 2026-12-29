@@ -1,0 +1,15 @@
+{
+  "description": "Minimum field-level accuracy & error recall gates required before commercial launch.",
+  "dataset_min_samples": 100,
+  "field_accuracy_thresholds": {
+    "vendor_name": 0.96,
+    "vendor_tax_id": 0.98,
+    "invoice_number": 0.98,
+    "issue_date": 0.96,
+    "subtotal": 0.98,
+    "tax_amount": 0.98,
+    "total_amount": 0.99
+  },
+  "reconciliation_error_recall_min": 1.0,
+  "reconciliation_false_positive_rate_max": 0.02
+}

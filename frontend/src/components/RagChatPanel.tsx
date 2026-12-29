@@ -13,14 +13,13 @@ import {
   type DocumentSummary,
   type RagCitation,
   type RagQueryResponse,
-  type UserRole,
 } from '../lib/api';
 import { MESSAGES, type Lang } from '../lib/i18n';
 
 interface RagChatPanelProps {
   lang: Lang;
+  accessToken: string;
   orgId: string;
-  role: UserRole;
   docs: DocumentSummary[];
   onOpenCitation: (citation: RagCitation) => void;
 }
@@ -30,7 +29,7 @@ interface Turn {
   response: RagQueryResponse;
 }
 
-export function RagChatPanel({ lang, orgId, role, docs, onOpenCitation }: RagChatPanelProps) {
+export function RagChatPanel({ lang, accessToken, orgId, docs, onOpenCitation }: RagChatPanelProps) {
   const t = MESSAGES[lang].rag;
   const [query, setQuery] = useState('');
   const [docScope, setDocScope] = useState('');
@@ -48,7 +47,7 @@ export function RagChatPanel({ lang, orgId, role, docs, onOpenCitation }: RagCha
     setLoading(true);
     setError(null);
     try {
-      const response = await api.ragQuery({ orgId, role }, clean, docScope || undefined, 5);
+      const response = await api.ragQuery({ accessToken, orgId }, clean, docScope || undefined, 5);
       setTurns((prev) => [{ id: `${Date.now()}`, response }, ...prev]);
       setQuery('');
     } catch (err) {
