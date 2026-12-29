@@ -2,6 +2,9 @@
 
 **Multi-Tenant AI Document Intelligence, Citation-Grounded RAG & Approval Workflow Platform**
 
+- **Live Demo (Cloudflare Workers + D1):** [https://veridoc-ai.vhug.workers.dev](https://veridoc-ai.vhug.workers.dev)
+- **GitHub Repository:** [https://github.com/Hugz211104/VeriDocAI](https://github.com/Hugz211104/VeriDocAI)
+
 Built as a flagship **AI Engineer + Full-Stack Developer** system: automated invoice/contract structured extraction, deterministic math & duplicate reconciliation, multi-tenant RBAC isolation (`OWNER` / `REVIEWER` / `VIEWER`), human-in-the-loop eval feedback, and HMAC-SHA256 signed outbound webhooks.
 
 ---
