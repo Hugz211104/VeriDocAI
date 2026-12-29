@@ -1,0 +1,341 @@
+export type Lang = 'en' | 'vi';
+
+const STORAGE_KEY = 'veridoc_lang';
+
+export function getInitialLang(): Lang {
+  if (typeof window === 'undefined') return 'en';
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (stored === 'en' || stored === 'vi') return stored;
+    return window.navigator.language?.toLowerCase().startsWith('vi') ? 'vi' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+export function persistLang(lang: Lang): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, lang);
+  } catch {
+    // ignore storage quota / privacy mode errors
+  }
+}
+
+export const MESSAGES = {
+  en: {
+    pageTitle: 'VeriDoc AI — Multi-Tenant Document Intelligence',
+    subtitle: 'Multi-Tenant Document Intelligence · Hybrid RRF Search · HMAC Webhooks',
+    apiOffline: 'API Offline',
+    selectOrgAria: 'Select organization workspace',
+    selectRoleAria: 'Select RBAC role',
+    switchLangAria: 'Switch language between English and Vietnamese',
+    workspaceViewsAria: 'Workspace views',
+    dropPrompt: (orgId: string) => `Drop PDF / TXT / MD to ingest into ${orgId}`,
+    tabs: {
+      documents: 'Documents & Verification',
+      rag: 'Hybrid RAG Chat',
+      eval: (count: number) => `AI Eval & Webhooks (${count})`,
+    },
+    upload: 'Upload PDF / TXT',
+    processing: 'Processing…',
+    filterPlaceholder: 'Filter documents…',
+    filters: {
+      ALL: 'ALL',
+      INVOICE: 'INVOICE',
+      REPORT: 'REPORT',
+      ERROR: 'ERROR',
+      APPROVED: 'APPROVED',
+    },
+    unclassified: 'Unclassified document',
+    pageCount: (n: number) => `${n} page(s)`,
+    deleteDocAria: (name: string) => `Delete ${name}`,
+    deleteDocTitle: 'Delete document',
+    confirmDelete: (name: string) => `Delete "${name}" from this workspace?`,
+    emptyFilter: 'No documents match the current filter.',
+    notices: {
+      loadWorkspaceError: 'Failed to load workspace',
+      loadDocError: 'Failed to load document',
+      processed: (name: string, type: string, status: string) =>
+        `Processed ${name} (${type} · ${status})`,
+      uploadFailed: 'Upload failed',
+      saved: (status: string) =>
+        `Saved & re-verified (${status}). Human corrections logged to Eval Feedback.`,
+      saveFailed: 'Save failed',
+      approved: (name: string, id: string) =>
+        `Approved ${name} & dispatched HMAC-SHA256 webhook (${id}).`,
+      approveFailed: 'Approve failed',
+      retried: (name: string) =>
+        `Re-ran extraction pipeline & re-indexed chunks for ${name}.`,
+      retryFailed: 'Retry failed',
+      deleted: (name: string) => `Deleted ${name}.`,
+      deleteFailed: 'Delete failed',
+      replayed: (id: string, attempts: number) =>
+        `Replayed webhook ${id} (Attempt #${attempts}, HMAC re-verified).`,
+      replayFailed: 'Replay failed',
+    },
+    inspector: {
+      prevPage: 'Previous page',
+      nextPage: 'Next page',
+      selectPage: 'Select page',
+      pageOption: (p: number, total: number) => `Page ${p} / ${total}`,
+      findInDoc: 'Find in document…',
+      matchPages: (n: number) => `${n} match page(s):`,
+      morePages: (n: number) => `+${n} more`,
+      viewingPage: (p: number, total: number) => `Viewing Page ${p} / ${total}`,
+      highlighting: (field: string) => `Highlighting: ${field}`,
+      noPageContent: 'No page content.',
+      modelLabel: 'Model:',
+      latencyLabel: 'Latency:',
+      tokensLabel: 'Tokens:',
+      gateInvoice: 'Deterministic Reconciliation Gate',
+      gateGeneric: 'Document Quality & Verification',
+      approvedBy: (by: string) => `APPROVED · ${by}`,
+      autoClassified: (type: string) => `Auto-Classified ${type} Document`,
+      readOnly: 'Read-only',
+      readOnlyRole: (role: string) => `Read-only (${role})`,
+      pagesWords: 'Pages / Words',
+      pagesWordsVal: (p: number, w: number) => `${p}p · ${w.toLocaleString()} words`,
+      dateLabel: 'Date',
+      authorsParties: 'Authors / Parties',
+      extractedSummary: 'Extracted Summary',
+      detectedOutline: (n: number) => `Detected Outline / Sections (${n}) — click to jump`,
+      linksRefs: (n: number) => `Links & References (${n})`,
+      rerunClassifier: 'Re-run Classifier',
+      approveFireWebhook: 'Approve & Fire Webhook',
+      structuredInvoiceFields: 'Structured Invoice Fields',
+      humanCorrectedBadge: 'Human Corrected → Eval Logged',
+      clickFieldHint: 'Click any field to jump to & highlight its source page on the left.',
+      invoiceFields: {
+        vendor_name: 'Vendor Name',
+        vendor_tax_id: 'Tax ID (MST)',
+        invoice_number: 'Invoice Number',
+        issue_date: 'Issue Date',
+        subtotal: 'Subtotal',
+        tax_amount: 'Tax Amount (VAT)',
+        total_amount: 'Grand Total',
+        currency: 'Currency',
+      },
+      lineItems: (n: number) => `Line Items (${n})`,
+      colDesc: 'Description',
+      colQty: 'Qty',
+      colUnitPrice: 'Unit Price',
+      colLineTotal: 'Line Total',
+      rerunExtractor: 'Re-run Extractor',
+      saveReverify: 'Save & Re-Verify',
+      ownerOverride: 'OWNER Override',
+      noExtraction: 'No extraction record yet. Re-run extraction to inspect this document.',
+    },
+    rag: {
+      title: 'Hybrid RAG Chat (BM25 + Vector RRF)',
+      subtitle:
+        'Tenant-scoped retrieval with anti-hallucination abstention. Click any citation to jump directly to its source page.',
+      scope: 'Scope:',
+      allWorkspaceDocs: (n: number) => `All workspace documents (${n})`,
+      inputPlaceholder: 'Ask a question grounded in your workspace documents…',
+      askRag: 'Ask RAG',
+      queryFailed: 'Query failed',
+      suggestionsReport: [
+        'WebXR sở thú ảo 3D dùng công nghệ gì và có bao nhiêu loài động vật?',
+        'Lý do chọn đề tài và mục tiêu phạm vi của đồ án?',
+        'Mekong Cold Chain Services total amount and VAT mismatch?',
+        'quantum teleportation banana spaceship',
+      ],
+      suggestionsDefault: [
+        'Ly nhựa PP 500ml và kho Thủ Đức',
+        'Mekong Cold Chain Services VAT subtotal',
+        'Hạt nhựa PP nguyên sinh Bình Minh',
+      ],
+      readyToQuery: (orgId: string) => `Ready to query ${orgId}`,
+      readyHint:
+        'Select a suggested prompt above to verify Hybrid RRF citations, tenant isolation, or anti-hallucination refusal.',
+      grounded: 'Grounded',
+      refused: 'Refused',
+      retrievedCitations: (n: number) =>
+        `Retrieved Citations (${n}) — click to inspect source`,
+    },
+    eval: {
+      docsChunks: 'Documents & Chunks',
+      indexedChunks: (n: number) => `${n} indexed chunk(s)`,
+      empty: 'empty',
+      autoPassRate: 'Auto-Pass Rate',
+      autoPassSub: 'Passed deterministic quality gate',
+      humanCorrectionRate: 'Human Correction Rate',
+      fieldFixesLogged: (n: number) => `${n} field fix(es) logged`,
+      latencyAvgP95: 'Latency Avg / p95',
+      totalTokens: (n: number) => `${n.toLocaleString()} total tokens`,
+      evalTitle: 'AI Eval Feedback (Golden Dataset)',
+      samplesCount: (n: number) => `${n} sample(s)`,
+      evalEmpty:
+        'Edit any extracted field in Documents & Verification and click “Save & Re-Verify” to capture a human correction sample here.',
+      aiValue: 'AI Value',
+      humanFix: 'Human Fix',
+      webhooksTitle: 'HMAC-SHA256 Webhooks & Replay',
+      restricted: 'Restricted',
+      sentCount: (n: number) => `${n} sent`,
+      viewerRestricted:
+        'VIEWER role cannot inspect signed webhook payloads. Switch to OWNER or REVIEWER.',
+      webhooksEmpty:
+        'Approve a document to dispatch an HMAC-SHA256 signed webhook event to downstream ERP / PlastiStock.',
+      attempt: (status: number, n: number) => `HTTP ${status} · Attempt #${n}`,
+      replay: 'Replay',
+    },
+  },
+  vi: {
+    pageTitle: 'VeriDoc AI — Nền tảng Xử lý Tài liệu Đa doanh nghiệp',
+    subtitle: 'Xử lý Tài liệu Đa doanh nghiệp · Tìm kiếm Hybrid RRF · Webhook HMAC',
+    apiOffline: 'Mất kết nối API',
+    selectOrgAria: 'Chọn không gian doanh nghiệp',
+    selectRoleAria: 'Chọn vai trò RBAC',
+    switchLangAria: 'Chuyển ngôn ngữ giữa tiếng Anh và tiếng Việt',
+    workspaceViewsAria: 'Chuyển đổi màn hình làm việc',
+    dropPrompt: (orgId: string) => `Thả tệp PDF / TXT / MD để nạp vào ${orgId}`,
+    tabs: {
+      documents: 'Tài liệu & Đối soát',
+      rag: 'Hỏi đáp Hybrid RAG',
+      eval: (count: number) => `Đánh giá AI & Webhook (${count})`,
+    },
+    upload: 'Tải lên PDF / TXT',
+    processing: 'Đang xử lý…',
+    filterPlaceholder: 'Tìm kiếm tài liệu…',
+    filters: {
+      ALL: 'TẤT CẢ',
+      INVOICE: 'HÓA ĐƠN',
+      REPORT: 'BÁO CÁO',
+      ERROR: 'LỖI',
+      APPROVED: 'ĐÃ DUYỆT',
+    },
+    unclassified: 'Tài liệu chưa phân loại',
+    pageCount: (n: number) => `${n} trang`,
+    deleteDocAria: (name: string) => `Xóa ${name}`,
+    deleteDocTitle: 'Xóa tài liệu',
+    confirmDelete: (name: string) => `Bạn có chắc muốn xóa "${name}" khỏi workspace này?`,
+    emptyFilter: 'Không có tài liệu nào khớp bộ lọc hiện tại.',
+    notices: {
+      loadWorkspaceError: 'Không tải được dữ liệu workspace',
+      loadDocError: 'Không tải được nội dung tài liệu',
+      processed: (name: string, type: string, status: string) =>
+        `Đã xử lý ${name} (${type} · ${status})`,
+      uploadFailed: 'Tải lên thất bại',
+      saved: (status: string) =>
+        `Đã lưu & kiểm tra lại (${status}). Chỉnh sửa đã được ghi vào dữ liệu Eval Feedback.`,
+      saveFailed: 'Lưu thất bại',
+      approved: (name: string, id: string) =>
+        `Đã duyệt ${name} & gửi webhook ký HMAC-SHA256 (${id}).`,
+      approveFailed: 'Duyệt thất bại',
+      retried: (name: string) =>
+        `Đã chạy lại pipeline trích xuất & lập lại chỉ mục chunk cho ${name}.`,
+      retryFailed: 'Chạy lại thất bại',
+      deleted: (name: string) => `Đã xóa ${name}.`,
+      deleteFailed: 'Xóa thất bại',
+      replayed: (id: string, attempts: number) =>
+        `Đã gửi lại webhook ${id} (Lần #${attempts}, đã xác thực lại HMAC).`,
+      replayFailed: 'Gửi lại thất bại',
+    },
+    inspector: {
+      prevPage: 'Trang trước',
+      nextPage: 'Trang sau',
+      selectPage: 'Chọn trang',
+      pageOption: (p: number, total: number) => `Trang ${p} / ${total}`,
+      findInDoc: 'Tìm trong tài liệu…',
+      matchPages: (n: number) => `${n} trang khớp:`,
+      morePages: (n: number) => `+${n} trang nữa`,
+      viewingPage: (p: number, total: number) => `Đang xem Trang ${p} / ${total}`,
+      highlighting: (field: string) => `Đang tô sáng: ${field}`,
+      noPageContent: 'Không có nội dung trang.',
+      modelLabel: 'Mô hình:',
+      latencyLabel: 'Độ trễ:',
+      tokensLabel: 'Tokens:',
+      gateInvoice: 'Cổng Đối soát Toán học Tự động',
+      gateGeneric: 'Kiểm tra Chất lượng & Xác thực Tài liệu',
+      approvedBy: (by: string) => `ĐÃ DUYỆT · ${by}`,
+      autoClassified: (type: string) => `Tự động phân loại: Tài liệu ${type}`,
+      readOnly: 'Chỉ đọc',
+      readOnlyRole: (role: string) => `Chỉ đọc (${role})`,
+      pagesWords: 'Số trang / Số từ',
+      pagesWordsVal: (p: number, w: number) => `${p} trang · ${w.toLocaleString()} từ`,
+      dateLabel: 'Ngày tài liệu',
+      authorsParties: 'Tác giả / Các bên',
+      extractedSummary: 'Tóm tắt trích xuất',
+      detectedOutline: (n: number) => `Mục lục / Phần đã phát hiện (${n}) — bấm để nhảy trang`,
+      linksRefs: (n: number) => `Liên kết & Tham chiếu (${n})`,
+      rerunClassifier: 'Phân loại lại',
+      approveFireWebhook: 'Duyệt & Gửi Webhook',
+      structuredInvoiceFields: 'Trường Hóa đơn Đã trích xuất',
+      humanCorrectedBadge: 'Người dùng đã sửa → Đã ghi Eval',
+      clickFieldHint: 'Bấm vào bất kỳ trường nào để nhảy tới & tô sáng trang gốc bên trái.',
+      invoiceFields: {
+        vendor_name: 'Nhà cung cấp',
+        vendor_tax_id: 'Mã số thuế (MST)',
+        invoice_number: 'Số hóa đơn',
+        issue_date: 'Ngày phát hành',
+        subtotal: 'Tạm tính',
+        tax_amount: 'Tiền thuế (VAT)',
+        total_amount: 'Tổng thanh toán',
+        currency: 'Tiền tệ',
+      },
+      lineItems: (n: number) => `Chi tiết mặt hàng (${n})`,
+      colDesc: 'Mô tả',
+      colQty: 'SL',
+      colUnitPrice: 'Đơn giá',
+      colLineTotal: 'Thành tiền',
+      rerunExtractor: 'Trích xuất lại',
+      saveReverify: 'Lưu & Kiểm tra lại',
+      ownerOverride: 'Ghi đè (OWNER)',
+      noExtraction: 'Chưa có dữ liệu trích xuất. Hãy chạy lại để kiểm tra tài liệu này.',
+    },
+    rag: {
+      title: 'Hỏi đáp Hybrid RAG (BM25 + Vector RRF)',
+      subtitle:
+        'Truy xuất cô lập theo doanh nghiệp kèm cơ chế từ chối bịa đặt. Bấm vào trích dẫn để mở đúng trang gốc.',
+      scope: 'Phạm vi:',
+      allWorkspaceDocs: (n: number) => `Tất cả tài liệu workspace (${n})`,
+      inputPlaceholder: 'Đặt câu hỏi dựa trên tài liệu trong workspace…',
+      askRag: 'Hỏi RAG',
+      queryFailed: 'Truy vấn thất bại',
+      suggestionsReport: [
+        'WebXR sở thú ảo 3D dùng công nghệ gì và có bao nhiêu loài động vật?',
+        'Lý do chọn đề tài và mục tiêu phạm vi của đồ án?',
+        'Tổng tiền và sai lệch VAT của hóa đơn Mekong Cold Chain Services?',
+        'tàu vũ trụ chuối dịch chuyển lượng tử',
+      ],
+      suggestionsDefault: [
+        'Ly nhựa PP 500ml và kho Thủ Đức',
+        'Tạm tính và VAT của Mekong Cold Chain Services',
+        'Hạt nhựa PP nguyên sinh Bình Minh',
+      ],
+      readyToQuery: (orgId: string) => `Sẵn sàng truy vấn ${orgId}`,
+      readyHint:
+        'Chọn một câu hỏi gợi ý ở trên để kiểm tra trích dẫn Hybrid RRF, cô lập tenant hoặc cơ chế từ chối bịa đặt.',
+      grounded: 'Đã kiểm chứng',
+      refused: 'Từ chối bịa đặt',
+      retrievedCitations: (n: number) =>
+        `Trích dẫn tìm được (${n}) — bấm để xem trang nguồn`,
+    },
+    eval: {
+      docsChunks: 'Tài liệu & Chunk',
+      indexedChunks: (n: number) => `${n} chunk đã lập chỉ mục`,
+      empty: 'trống',
+      autoPassRate: 'Tỷ lệ Tự động đạt',
+      autoPassSub: 'Đạt cổng kiểm tra chất lượng tự động',
+      humanCorrectionRate: 'Tỷ lệ Người dùng chỉnh sửa',
+      fieldFixesLogged: (n: number) => `${n} lượt sửa trường đã ghi`,
+      latencyAvgP95: 'Độ trễ TB / p95',
+      totalTokens: (n: number) => `${n.toLocaleString()} tổng tokens`,
+      evalTitle: 'Phản hồi Đánh giá AI (Golden Dataset)',
+      samplesCount: (n: number) => `${n} mẫu`,
+      evalEmpty:
+        'Chỉnh sửa bất kỳ trường nào ở tab Tài liệu & Đối soát rồi bấm “Lưu & Kiểm tra lại” để ghi mẫu dữ liệu đánh giá tại đây.',
+      aiValue: 'Giá trị AI',
+      humanFix: 'Người sửa',
+      webhooksTitle: 'Webhook HMAC-SHA256 & Gửi lại',
+      restricted: 'Bị giới hạn',
+      sentCount: (n: number) => `${n} đã gửi`,
+      viewerRestricted:
+        'Vai trò VIEWER không thể xem payload webhook đã ký. Hãy chuyển sang OWNER hoặc REVIEWER.',
+      webhooksEmpty:
+        'Hãy duyệt một tài liệu để gửi sự kiện webhook ký HMAC-SHA256 sang ERP / PlastiStock.',
+      attempt: (status: number, n: number) => `HTTP ${status} · Lần #${n}`,
+      replay: 'Gửi lại',
+    },
+  },
+} as const;

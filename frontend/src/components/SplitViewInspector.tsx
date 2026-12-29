@@ -21,8 +21,10 @@ import type {
   ReconciliationStatus,
   UserRole,
 } from '../lib/api';
+import { MESSAGES, type Lang } from '../lib/i18n';
 
 interface SplitViewInspectorProps {
+  lang: Lang;
   doc: DocumentDetail;
   role: UserRole;
   busy: boolean;
@@ -45,6 +47,7 @@ function StatusIcon({ status }: { status: ReconciliationStatus }) {
 }
 
 export function SplitViewInspector({
+  lang,
   doc,
   role,
   busy,
@@ -53,6 +56,8 @@ export function SplitViewInspector({
   onApprove,
   onRetry,
 }: SplitViewInspectorProps) {
+  const t = MESSAGES[lang].inspector;
+  const pageCountLabel = MESSAGES[lang].pageCount;
   const [activePage, setActivePage] = useState(1);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -139,7 +144,7 @@ export function SplitViewInspector({
                 {doc.filename}
               </p>
               <p className="truncate font-mono text-[11px] tabular-nums text-brand-muted-ink">
-                SHA-256: {doc.sha256_hash.slice(0, 14)}… · {totalPages} page(s)
+                SHA-256: {doc.sha256_hash.slice(0, 14)}… · {pageCountLabel(totalPages)}
               </p>
             </div>
           </div>
@@ -148,7 +153,7 @@ export function SplitViewInspector({
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                aria-label="Previous page"
+                aria-label={t.prevPage}
                 disabled={activePage <= 1}
                 onClick={() => setActivePage((p) => Math.max(1, p - 1))}
                 className="flex h-8 w-8 items-center justify-center rounded-md border border-brand-border bg-white text-brand-ink transition-colors hover:border-brand-primary disabled:opacity-40"
@@ -156,20 +161,20 @@ export function SplitViewInspector({
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
               <select
-                aria-label="Select page"
+                aria-label={t.selectPage}
                 value={activePage}
                 onChange={(e) => setActivePage(Number(e.target.value))}
                 className="h-8 rounded-md border border-brand-border bg-white px-2 font-mono text-xs tabular-nums text-brand-ink"
               >
                 {doc.pages.map((p) => (
                   <option key={p.page_number} value={p.page_number}>
-                    Page {p.page_number} / {totalPages}
+                    {t.pageOption(p.page_number, totalPages)}
                   </option>
                 ))}
               </select>
               <button
                 type="button"
-                aria-label="Next page"
+                aria-label={t.nextPage}
                 disabled={activePage >= totalPages}
                 onClick={() => setActivePage((p) => Math.min(totalPages, p + 1))}
                 className="flex h-8 w-8 items-center justify-center rounded-md border border-brand-border bg-white text-brand-ink transition-colors hover:border-brand-primary disabled:opacity-40"
@@ -193,7 +198,7 @@ export function SplitViewInspector({
                     setActivePage(nextPg);
                   }
                 }}
-                placeholder="Find in document…"
+                placeholder={t.findInDoc}
                 className="h-8 w-full rounded-md border border-brand-border bg-white pl-8 pr-2 text-xs text-brand-ink placeholder:text-slate-400 transition-colors focus:border-brand-primary focus:outline-none"
               />
             </div>
@@ -201,7 +206,7 @@ export function SplitViewInspector({
 
           {matchingPages.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-brand-muted-ink">
-              <span className="tabular-nums">{matchingPages.length} match page(s):</span>
+              <span className="tabular-nums">{t.matchPages(matchingPages.length)}</span>
               {matchingPages.slice(0, 8).map((pg) => (
                 <button
                   key={pg}
@@ -216,7 +221,7 @@ export function SplitViewInspector({
                   P{pg}
                 </button>
               ))}
-              {matchingPages.length > 8 && <span>+{matchingPages.length - 8} more</span>}
+              {matchingPages.length > 8 && <span>{t.morePages(matchingPages.length - 8)}</span>}
             </div>
           )}
         </div>
@@ -224,25 +229,27 @@ export function SplitViewInspector({
         <div className="flex-1 p-4">
           <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-brand-muted-ink">
             <span className="tabular-nums">
-              Viewing Page {pageObj?.page_number ?? 1} / {totalPages}
+              {t.viewingPage(pageObj?.page_number ?? 1, totalPages)}
             </span>
             {focusedField && !searchTerm && (
               <span className="truncate font-mono text-brand-primary">
-                Highlighting: {focusedField}
+                {t.highlighting(focusedField)}
               </span>
             )}
           </div>
           <pre className="max-h-[540px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-brand-border bg-slate-50 p-4 font-mono text-xs leading-relaxed text-brand-ink">
-            {pageObj ? highlightText(pageObj.text, activeNeedle) : 'No page content.'}
+            {pageObj ? highlightText(pageObj.text, activeNeedle) : t.noPageContent}
           </pre>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-brand-muted-ink">
             <span className="truncate">
-              Model: <span className="font-mono text-brand-ink">{doc.model_name ?? '—'}</span>
+              {t.modelLabel}{' '}
+              <span className="font-mono text-brand-ink">{doc.model_name ?? '—'}</span>
             </span>
             <span className="shrink-0 tabular-nums">
-              Latency: <span className="font-mono text-brand-ink">{doc.latency_ms ?? 0} ms</span> ·
-              Tokens:{' '}
+              {t.latencyLabel}{' '}
+              <span className="font-mono text-brand-ink">{doc.latency_ms ?? 0} ms</span> ·{' '}
+              {t.tokensLabel}{' '}
               <span className="font-mono text-brand-ink">
                 {(doc.extraction?.token_usage?.total_tokens ?? 0).toLocaleString()}
               </span>
@@ -259,7 +266,7 @@ export function SplitViewInspector({
               <div className="flex flex-wrap items-center gap-2">
                 <StatusIcon status={reconciliation.overall_status} />
                 <h3 className="font-mono text-sm font-semibold text-brand-ink">
-                  {isInvoice ? 'Deterministic Reconciliation Gate' : 'Document Quality & Verification'}
+                  {isInvoice ? t.gateInvoice : t.gateGeneric}
                 </h3>
                 <span
                   className={`rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold ${
@@ -274,7 +281,7 @@ export function SplitViewInspector({
               </div>
               {doc.status === 'APPROVED' && (
                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-medium text-emerald-700">
-                  APPROVED · {doc.extraction?.approved_by}
+                  {t.approvedBy(doc.extraction?.approved_by ?? '')}
                 </span>
               )}
             </div>
@@ -302,7 +309,7 @@ export function SplitViewInspector({
                 <div className="flex items-center gap-2 text-brand-primary">
                   <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="font-mono text-[11px] font-semibold uppercase tracking-wider">
-                    Auto-Classified {docType} Document
+                    {t.autoClassified(docType)}
                   </span>
                 </div>
                 <h3 className="mt-1 break-words font-mono text-base font-semibold text-brand-ink">
@@ -314,7 +321,7 @@ export function SplitViewInspector({
               </div>
               {!canEdit && (
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-brand-border bg-brand-muted px-2 py-1 text-[11px] text-brand-muted-ink">
-                  <Lock className="h-3 w-3" aria-hidden="true" /> Read-only
+                  <Lock className="h-3 w-3" aria-hidden="true" /> {t.readOnly}
                 </span>
               )}
             </div>
@@ -322,15 +329,15 @@ export function SplitViewInspector({
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg border border-brand-border bg-brand-bg p-3">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-muted-ink">
-                  Pages / Words
+                  {t.pagesWords}
                 </p>
                 <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-brand-ink">
-                  {meta.total_pages}p · {meta.word_count.toLocaleString()} words
+                  {t.pagesWordsVal(meta.total_pages, meta.word_count)}
                 </p>
               </div>
               <div className="rounded-lg border border-brand-border bg-brand-bg p-3">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-muted-ink">
-                  Date
+                  {t.dateLabel}
                 </p>
                 <p className="mt-1 text-xs font-medium text-brand-ink">
                   {meta.document_date || '—'}
@@ -338,7 +345,7 @@ export function SplitViewInspector({
               </div>
               <div className="rounded-lg border border-brand-border bg-brand-bg p-3">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-muted-ink">
-                  Authors / Parties
+                  {t.authorsParties}
                 </p>
                 <p
                   className="mt-1 truncate text-xs font-medium text-brand-ink"
@@ -351,7 +358,7 @@ export function SplitViewInspector({
 
             <div className="rounded-lg border border-brand-border bg-brand-bg p-3">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-muted-ink">
-                Extracted Summary
+                {t.extractedSummary}
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-brand-ink">{meta.summary}</p>
             </div>
@@ -359,7 +366,7 @@ export function SplitViewInspector({
             {meta.sections.length > 0 && (
               <div className="space-y-2">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted-ink">
-                  Detected Outline / Sections ({meta.sections.length}) — click to jump
+                  {t.detectedOutline(meta.sections.length)}
                 </p>
                 <div className="grid max-h-60 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
                   {meta.sections.map((s, idx) => (
@@ -386,7 +393,7 @@ export function SplitViewInspector({
             {meta.urls.length > 0 && (
               <div className="space-y-1.5">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted-ink">
-                  Links &amp; References ({meta.urls.length})
+                  {t.linksRefs(meta.urls.length)}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {meta.urls.slice(0, 8).map((u) => (
@@ -412,7 +419,7 @@ export function SplitViewInspector({
                 onClick={() => void onRetry()}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-brand-border bg-white px-3 py-2 text-xs font-medium text-brand-ink transition-colors hover:border-brand-primary disabled:opacity-40"
               >
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Re-run Classifier
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> {t.rerunClassifier}
               </button>
 
               <button
@@ -421,7 +428,7 @@ export function SplitViewInspector({
                 onClick={() => void onApprove(false)}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent-strong px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-40"
               >
-                <Send className="h-3.5 w-3.5" aria-hidden="true" /> Approve &amp; Fire Webhook
+                <Send className="h-3.5 w-3.5" aria-hidden="true" /> {t.approveFireWebhook}
               </button>
             </div>
           </div>
@@ -430,20 +437,20 @@ export function SplitViewInspector({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-muted pb-3">
               <div>
                 <h3 className="font-mono text-sm font-semibold text-brand-ink">
-                  Structured Invoice Fields
+                  {t.structuredInvoiceFields}
                   {doc.human_corrected && (
                     <span className="ml-2 rounded bg-violet-100 px-1.5 py-0.5 font-mono text-[10px] text-brand-primary">
-                      Human Corrected → Eval Logged
+                      {t.humanCorrectedBadge}
                     </span>
                   )}
                 </h3>
                 <p className="text-[11px] text-brand-muted-ink">
-                  Click any field to jump to &amp; highlight its source page on the left.
+                  {t.clickFieldHint}
                 </p>
               </div>
               {!canEdit && (
                 <span className="inline-flex items-center gap-1 rounded-md border border-brand-border bg-brand-muted px-2 py-1 text-[11px] text-brand-muted-ink">
-                  <Lock className="h-3 w-3" aria-hidden="true" /> Read-only ({role})
+                  <Lock className="h-3 w-3" aria-hidden="true" /> {t.readOnlyRole(role)}
                 </span>
               )}
             </div>
@@ -451,14 +458,14 @@ export function SplitViewInspector({
             <div className="grid gap-3 sm:grid-cols-2">
               {(
                 [
-                  ['vendor_name', 'Vendor Name', 'text'],
-                  ['vendor_tax_id', 'Tax ID (MST)', 'text'],
-                  ['invoice_number', 'Invoice Number', 'text'],
-                  ['issue_date', 'Issue Date', 'text'],
-                  ['subtotal', 'Subtotal', 'number'],
-                  ['tax_amount', 'Tax Amount (VAT)', 'number'],
-                  ['total_amount', 'Grand Total', 'number'],
-                  ['currency', 'Currency', 'text'],
+                  ['vendor_name', t.invoiceFields.vendor_name, 'text'],
+                  ['vendor_tax_id', t.invoiceFields.vendor_tax_id, 'text'],
+                  ['invoice_number', t.invoiceFields.invoice_number, 'text'],
+                  ['issue_date', t.invoiceFields.issue_date, 'text'],
+                  ['subtotal', t.invoiceFields.subtotal, 'number'],
+                  ['tax_amount', t.invoiceFields.tax_amount, 'number'],
+                  ['total_amount', t.invoiceFields.total_amount, 'number'],
+                  ['currency', t.invoiceFields.currency, 'text'],
                 ] as const
               ).map(([key, label, type]) => {
                 const conf = draft.field_confidences?.[key];
@@ -506,16 +513,16 @@ export function SplitViewInspector({
             {draft.line_items.length > 0 && (
               <div className="space-y-2">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted-ink">
-                  Line Items ({draft.line_items.length})
+                  {t.lineItems(draft.line_items.length)}
                 </p>
                 <div className="overflow-x-auto rounded-lg border border-brand-border">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-brand-bg text-[11px] text-brand-muted-ink">
                       <tr>
-                        <th className="px-3 py-2 font-semibold">Description</th>
-                        <th className="px-2 py-2 text-right font-semibold">Qty</th>
-                        <th className="px-2 py-2 text-right font-semibold">Unit Price</th>
-                        <th className="px-3 py-2 text-right font-semibold">Line Total</th>
+                        <th className="px-3 py-2 font-semibold">{t.colDesc}</th>
+                        <th className="px-2 py-2 text-right font-semibold">{t.colQty}</th>
+                        <th className="px-2 py-2 text-right font-semibold">{t.colUnitPrice}</th>
+                        <th className="px-3 py-2 text-right font-semibold">{t.colLineTotal}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-brand-muted">
@@ -546,7 +553,7 @@ export function SplitViewInspector({
                 onClick={() => void onRetry()}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-brand-border bg-white px-3 py-2 text-xs font-medium text-brand-ink transition-colors hover:border-brand-primary disabled:opacity-40"
               >
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Re-run Extractor
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> {t.rerunExtractor}
               </button>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -556,7 +563,7 @@ export function SplitViewInspector({
                   onClick={() => void onSave(draft)}
                   className="inline-flex items-center gap-1.5 rounded-lg border-2 border-brand-primary bg-transparent px-3 py-1.5 text-xs font-semibold text-brand-primary transition-colors hover:bg-violet-50 disabled:opacity-40"
                 >
-                  <Save className="h-3.5 w-3.5" aria-hidden="true" /> Save &amp; Re-Verify
+                  <Save className="h-3.5 w-3.5" aria-hidden="true" /> {t.saveReverify}
                 </button>
 
                 {reconciliation?.overall_status === 'ERROR' && canOverride ? (
@@ -566,7 +573,7 @@ export function SplitViewInspector({
                     onClick={() => void onApprove(true)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-700 disabled:opacity-40"
                   >
-                    <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" /> OWNER Override
+                    <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" /> {t.ownerOverride}
                   </button>
                 ) : (
                   <button
@@ -575,7 +582,7 @@ export function SplitViewInspector({
                     onClick={() => void onApprove(false)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent-strong px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-40"
                   >
-                    <Send className="h-3.5 w-3.5" aria-hidden="true" /> Approve &amp; Fire Webhook
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" /> {t.approveFireWebhook}
                   </button>
                 )}
               </div>
@@ -583,7 +590,7 @@ export function SplitViewInspector({
           </div>
         ) : (
           <div className="rounded-xl border border-brand-border bg-white p-6 text-center text-sm text-brand-muted-ink">
-            No extraction record yet. Re-run extraction to inspect this document.
+            {t.noExtraction}
           </div>
         )}
       </section>

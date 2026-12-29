@@ -15,8 +15,10 @@ import {
   type RagQueryResponse,
   type UserRole,
 } from '../lib/api';
+import { MESSAGES, type Lang } from '../lib/i18n';
 
 interface RagChatPanelProps {
+  lang: Lang;
   orgId: string;
   role: UserRole;
   docs: DocumentSummary[];
@@ -28,7 +30,8 @@ interface Turn {
   response: RagQueryResponse;
 }
 
-export function RagChatPanel({ orgId, role, docs, onOpenCitation }: RagChatPanelProps) {
+export function RagChatPanel({ lang, orgId, role, docs, onOpenCitation }: RagChatPanelProps) {
+  const t = MESSAGES[lang].rag;
   const [query, setQuery] = useState('');
   const [docScope, setDocScope] = useState('');
   const [loading, setLoading] = useState(false);
@@ -36,17 +39,8 @@ export function RagChatPanel({ orgId, role, docs, onOpenCitation }: RagChatPanel
   const [turns, setTurns] = useState<Turn[]>([]);
 
   const suggestions = docs.some((d) => d.document_type === 'REPORT')
-    ? [
-        'WebXR sở thú ảo 3D dùng công nghệ gì và có bao nhiêu loài động vật?',
-        'Lý do chọn đề tài và mục tiêu phạm vi của đồ án?',
-        'Mekong Cold Chain Services total amount and VAT mismatch?',
-        'quantum teleportation banana spaceship',
-      ]
-    : [
-        'Ly nhựa PP 500ml và kho Thủ Đức',
-        'Mekong Cold Chain Services VAT subtotal',
-        'Hạt nhựa PP nguyên sinh Bình Minh',
-      ];
+    ? t.suggestionsReport
+    : t.suggestionsDefault;
 
   const runQuery = async (text: string) => {
     const clean = text.trim();
@@ -58,7 +52,7 @@ export function RagChatPanel({ orgId, role, docs, onOpenCitation }: RagChatPanel
       setTurns((prev) => [{ id: `${Date.now()}`, response }, ...prev]);
       setQuery('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Query failed');
+      setError(err instanceof Error ? err.message : t.queryFailed);
     } finally {
       setLoading(false);
     }
@@ -72,22 +66,21 @@ export function RagChatPanel({ orgId, role, docs, onOpenCitation }: RagChatPanel
             <div className="flex items-center gap-2 text-brand-primary">
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               <h2 className="font-mono text-sm font-semibold text-brand-ink">
-                Hybrid RAG Chat (BM25 + Vector RRF)
+                {t.title}
               </h2>
             </div>
             <p className="mt-1 text-xs text-brand-muted-ink">
-              Tenant-scoped retrieval with anti-hallucination abstention. Click any citation to
-              jump directly to its source page.
+              {t.subtitle}
             </p>
           </div>
           <label className="flex items-center gap-2 text-xs text-brand-muted-ink">
-            <span>Scope:</span>
+            <span>{t.scope}</span>
             <select
               value={docScope}
               onChange={(e) => setDocScope(e.target.value)}
               className="h-9 max-w-[260px] rounded-lg border border-brand-border bg-brand-bg px-2.5 text-xs font-medium text-brand-ink"
             >
-              <option value="">All workspace documents ({docs.length})</option>
+              <option value="">{t.allWorkspaceDocs(docs.length)}</option>
               {docs.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.filename} ({d.page_count}p)
@@ -108,7 +101,7 @@ export function RagChatPanel({ orgId, role, docs, onOpenCitation }: RagChatPanel
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ask a question grounded in your workspace documents…"
+            placeholder={t.inputPlaceholder}
             className="h-11 flex-1 rounded-lg border border-brand-border bg-brand-bg/60 px-3.5 text-sm text-brand-ink placeholder:text-slate-400 transition-colors focus:border-brand-primary focus:bg-white focus:outline-none"
           />
           <button
@@ -117,7 +110,7 @@ export function RagChatPanel({ orgId, role, docs, onOpenCitation }: RagChatPanel
             className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand-primary px-5 text-xs font-semibold text-white transition-colors hover:bg-brand-primary-hover disabled:opacity-45"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            Ask RAG
+            {t.askRag}
           </button>
         </form>
 
@@ -149,11 +142,10 @@ export function RagChatPanel({ orgId, role, docs, onOpenCitation }: RagChatPanel
         <div className="rounded-xl border border-dashed border-brand-border bg-white/70 p-10 text-center">
           <FileSearch className="mx-auto h-7 w-7 text-brand-primary" aria-hidden="true" />
           <p className="mt-2 font-mono text-sm font-semibold text-brand-ink">
-            Ready to query {orgId}
+            {t.readyToQuery(orgId)}
           </p>
           <p className="mt-1 text-xs text-brand-muted-ink">
-            Select a suggested prompt above to verify Hybrid RRF citations, tenant isolation, or
-            anti-hallucination refusal.
+            {t.readyHint}
           </p>
         </div>
       ) : (
@@ -169,12 +161,12 @@ export function RagChatPanel({ orgId, role, docs, onOpenCitation }: RagChatPanel
                   {response.grounded ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700">
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Grounded
+                      {t.grounded}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">
                       <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                      Refused
+                      {t.refused}
                     </span>
                   )}
                   <span className="rounded bg-brand-muted px-2 py-0.5 text-brand-muted-ink">
@@ -193,7 +185,7 @@ export function RagChatPanel({ orgId, role, docs, onOpenCitation }: RagChatPanel
               {response.citations.length > 0 && (
                 <div className="mt-4 space-y-2 border-t border-brand-muted pt-3">
                   <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted-ink">
-                    Retrieved Citations ({response.citations.length}) — click to inspect source
+                    {t.retrievedCitations(response.citations.length)}
                   </p>
                   <div className="grid gap-2 md:grid-cols-2">
                     {response.citations.map((c) => (

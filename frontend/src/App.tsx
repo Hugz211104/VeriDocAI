@@ -5,6 +5,7 @@ import {
   Building2,
   CheckCircle2,
   FileSearch,
+  Languages,
   MessageSquareText,
   Search,
   ShieldCheck,
@@ -29,11 +30,15 @@ import {
 import { SplitViewInspector } from './components/SplitViewInspector';
 import { EvalAndWebhooksPanel } from './components/EvalAndWebhooksPanel';
 import { RagChatPanel } from './components/RagChatPanel';
+import { getInitialLang, MESSAGES, persistLang, type Lang } from './lib/i18n';
 
 type TabKey = 'documents' | 'rag' | 'eval';
 type FilterKey = 'ALL' | 'INVOICE' | 'REPORT' | 'ERROR' | 'APPROVED';
 
 export function App() {
+  const [lang, setLang] = useState<Lang>(getInitialLang);
+  const t = MESSAGES[lang];
+
   const [health, setHealth] = useState<HealthInfo | null>(null);
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [orgId, setOrgId] = useState('org-acme');
@@ -85,12 +90,18 @@ export function App() {
       } catch (err) {
         setNotice({
           tone: 'err',
-          text: err instanceof Error ? err.message : 'Failed to load workspace',
+          text: err instanceof Error ? err.message : t.notices.loadWorkspaceError,
         });
       }
     },
-    [orgId, role, selectedId],
+    [orgId, role, selectedId, t.notices.loadWorkspaceError],
   );
+
+  useEffect(() => {
+    persistLang(lang);
+    document.documentElement.lang = lang;
+    document.title = t.pageTitle;
+  }, [lang, t.pageTitle]);
 
   useEffect(() => {
     void api.health().then(setHealth).catch(() => setHealth(null));
@@ -126,7 +137,10 @@ export function App() {
     try {
       setDetail(await api.getDocument({ orgId, role }, docId));
     } catch (err) {
-      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Failed to load document' });
+      setNotice({
+        tone: 'err',
+        text: err instanceof Error ? err.message : t.notices.loadDocError,
+      });
     }
   };
 
@@ -151,14 +165,18 @@ export function App() {
       const created = await api.uploadDocument({ orgId, role }, file);
       setNotice({
         tone: 'ok',
-        text: `Processed ${created.filename} (${created.document_type} · ${created.extraction?.reconciliation.overall_status ?? created.status})`,
+        text: t.notices.processed(
+          created.filename,
+          created.document_type ?? 'INVOICE',
+          created.extraction?.reconciliation.overall_status ?? created.status,
+        ),
       });
       await loadWorkspace(orgId, role);
       setSelectedId(created.id);
       setDetail(created);
       setTab('documents');
     } catch (err) {
-      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Upload failed' });
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.uploadFailed });
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -175,10 +193,10 @@ export function App() {
       await loadWorkspace(orgId, role);
       setNotice({
         tone: 'ok',
-        text: `Saved & re-verified (${updated.extraction?.reconciliation.overall_status}). Human corrections logged to Eval Feedback.`,
+        text: t.notices.saved(updated.extraction?.reconciliation.overall_status ?? ''),
       });
     } catch (err) {
-      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Save failed' });
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.saveFailed });
     } finally {
       setBusy(false);
     }
@@ -194,10 +212,10 @@ export function App() {
       await loadWorkspace(orgId, role);
       setNotice({
         tone: 'ok',
-        text: `Approved ${res.document.filename} & dispatched HMAC-SHA256 webhook (${res.webhook_delivery.id}).`,
+        text: t.notices.approved(res.document.filename, res.webhook_delivery.id),
       });
     } catch (err) {
-      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Approve failed' });
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.approveFailed });
     } finally {
       setBusy(false);
     }
@@ -211,25 +229,25 @@ export function App() {
       const updated = await api.retryDocument({ orgId, role }, detail.id);
       setDetail(updated);
       await loadWorkspace(orgId, role);
-      setNotice({ tone: 'ok', text: `Re-ran extraction pipeline & re-indexed chunks for ${updated.filename}.` });
+      setNotice({ tone: 'ok', text: t.notices.retried(updated.filename) });
     } catch (err) {
-      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Retry failed' });
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.retryFailed });
     } finally {
       setBusy(false);
     }
   };
 
   const handleDelete = async (docId: string, filename: string) => {
-    if (!window.confirm(`Delete "${filename}" from this workspace?`)) return;
+    if (!window.confirm(t.confirmDelete(filename))) return;
     setBusy(true);
     setNotice(null);
     try {
       await api.deleteDocument({ orgId, role }, docId);
-      setNotice({ tone: 'ok', text: `Deleted ${filename}.` });
+      setNotice({ tone: 'ok', text: t.notices.deleted(filename) });
       if (selectedId === docId) setSelectedId(null);
       await loadWorkspace(orgId, role);
     } catch (err) {
-      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Delete failed' });
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.deleteFailed });
     } finally {
       setBusy(false);
     }
@@ -243,10 +261,10 @@ export function App() {
       await loadWorkspace(orgId, role);
       setNotice({
         tone: 'ok',
-        text: `Replayed webhook ${replayed.id} (Attempt #${replayed.attempts}, HMAC re-verified).`,
+        text: t.notices.replayed(replayed.id, replayed.attempts),
       });
     } catch (err) {
-      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Replay failed' });
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.replayFailed });
     } finally {
       setBusy(false);
     }
@@ -273,7 +291,7 @@ export function App() {
           <div className="rounded-2xl border-2 border-dashed border-brand-primary bg-white px-10 py-8 text-center shadow-xl">
             <Upload className="mx-auto h-8 w-8 text-brand-primary" aria-hidden="true" />
             <p className="mt-2 font-mono text-sm font-semibold text-brand-ink">
-              Drop PDF / TXT / MD to ingest into {orgId}
+              {t.dropPrompt(orgId)}
             </p>
           </div>
         </div>
@@ -296,7 +314,7 @@ export function App() {
                 </span>
               </div>
               <p className="text-[11px] text-brand-muted-ink">
-                Multi-Tenant Document Intelligence · Hybrid RRF Search · HMAC Webhooks
+                {t.subtitle}
               </p>
             </div>
           </div>
@@ -305,7 +323,7 @@ export function App() {
             <label className="flex items-center gap-1.5 rounded-lg border border-brand-border bg-brand-bg px-2.5 py-1.5 text-xs">
               <Building2 className="h-3.5 w-3.5 text-brand-primary" aria-hidden="true" />
               <select
-                aria-label="Select organization workspace"
+                aria-label={t.selectOrgAria}
                 value={orgId}
                 onChange={(e) => {
                   setSelectedId(null);
@@ -324,7 +342,7 @@ export function App() {
             <label className="flex items-center gap-1.5 rounded-lg border border-brand-border bg-brand-bg px-2.5 py-1.5 text-xs">
               <ShieldCheck className="h-3.5 w-3.5 text-brand-accent-strong" aria-hidden="true" />
               <select
-                aria-label="Select RBAC role"
+                aria-label={t.selectRoleAria}
                 value={role}
                 onChange={(e) => setRole(e.target.value as UserRole)}
                 className="bg-transparent font-mono text-xs font-semibold text-brand-ink focus:outline-none"
@@ -335,8 +353,36 @@ export function App() {
               </select>
             </label>
 
+            <button
+              type="button"
+              onClick={() => setLang((prev) => (prev === 'en' ? 'vi' : 'en'))}
+              aria-label={t.switchLangAria}
+              title={t.switchLangAria}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-brand-border bg-brand-bg p-0.5 pl-2 font-mono text-[11px] font-semibold transition-colors hover:border-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+            >
+              <Languages className="h-3.5 w-3.5 text-brand-primary" aria-hidden="true" />
+              <span
+                className={`rounded-md px-1.5 py-1 transition-colors ${
+                  lang === 'en'
+                    ? 'bg-brand-primary text-white'
+                    : 'text-brand-muted-ink'
+                }`}
+              >
+                EN
+              </span>
+              <span
+                className={`rounded-md px-1.5 py-1 transition-colors ${
+                  lang === 'vi'
+                    ? 'bg-brand-primary text-white'
+                    : 'text-brand-muted-ink'
+                }`}
+              >
+                VI
+              </span>
+            </button>
+
             <span className="hidden rounded-full border border-brand-border bg-brand-muted px-2.5 py-1 font-mono text-[10px] font-medium text-brand-muted-ink md:inline-flex">
-              {health ? health.extractor_mode : 'API Offline'}
+              {health ? health.extractor_mode : t.apiOffline}
             </span>
           </div>
         </div>
@@ -346,14 +392,14 @@ export function App() {
         {/* Primary Tabs & Upload CTA */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav
-            aria-label="Workspace views"
+            aria-label={t.workspaceViewsAria}
             className="flex flex-wrap items-center gap-1 rounded-xl border border-brand-border bg-white p-1 shadow-sm"
           >
             {(
               [
-                ['documents', 'Documents & Verification', FileSearch],
-                ['rag', 'Hybrid RAG Chat', MessageSquareText],
-                ['eval', `AI Eval & Webhooks (${feedback.length + deliveries.length})`, Activity],
+                ['documents', t.tabs.documents, FileSearch],
+                ['rag', t.tabs.rag, MessageSquareText],
+                ['eval', t.tabs.eval(feedback.length + deliveries.length), Activity],
               ] as const
             ).map(([key, label, Icon]) => (
               <button
@@ -387,7 +433,7 @@ export function App() {
               className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent-strong px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:opacity-90 disabled:opacity-40"
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              {busy ? 'Processing…' : 'Upload PDF / TXT'}
+              {busy ? t.processing : t.upload}
             </button>
           </div>
         </div>
@@ -418,7 +464,7 @@ export function App() {
                   type="search"
                   value={searchQ}
                   onChange={(e) => setSearchQ(e.target.value)}
-                  placeholder="Filter documents…"
+                  placeholder={t.filterPlaceholder}
                   className="h-9 w-full rounded-lg border border-brand-border bg-white pl-8 pr-3 text-xs text-brand-ink placeholder:text-slate-400 focus:border-brand-primary focus:outline-none"
                 />
               </div>
@@ -435,7 +481,7 @@ export function App() {
                         : 'border-brand-border bg-white text-brand-muted-ink hover:border-brand-primary hover:text-brand-ink'
                     }`}
                   >
-                    {k}
+                    {t.filters[k]}
                   </button>
                 ))}
               </div>
@@ -446,7 +492,7 @@ export function App() {
               {filteredDocs.map((d) => {
                 const active = d.id === selectedId;
                 const dType = d.document_type ?? 'INVOICE';
-                const subtitle = d.display_title || d.vendor_name || 'Unclassified document';
+                const subtitle = d.display_title || d.vendor_name || t.unclassified;
                 return (
                   <div
                     key={d.id}
@@ -484,7 +530,7 @@ export function App() {
                       <span className="truncate font-medium text-brand-ink">
                         {dType === 'INVOICE' && d.total_amount != null
                           ? `${d.total_amount.toLocaleString()} ${d.currency ?? 'VND'}`
-                          : `${d.page_count} page(s)`}
+                          : t.pageCount(d.page_count)}
                       </span>
                       <div className="flex shrink-0 items-center gap-1">
                         <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-primary">
@@ -496,8 +542,8 @@ export function App() {
                         {role !== 'VIEWER' && (
                           <button
                             type="button"
-                            aria-label={`Delete ${d.filename}`}
-                            title="Delete document"
+                            aria-label={t.deleteDocAria(d.filename)}
+                            title={t.deleteDocTitle}
                             disabled={busy}
                             onClick={() => void handleDelete(d.id, d.filename)}
                             className="ml-0.5 rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
@@ -514,6 +560,7 @@ export function App() {
 
             {detail ? (
               <SplitViewInspector
+                lang={lang}
                 doc={detail}
                 role={role}
                 busy={busy}
@@ -524,7 +571,7 @@ export function App() {
               />
             ) : (
               <div className="rounded-xl border border-dashed border-brand-border bg-white p-10 text-center text-sm text-brand-muted-ink">
-                No documents match the current filter.
+                {t.emptyFilter}
               </div>
             )}
           </div>
@@ -532,6 +579,7 @@ export function App() {
 
         {tab === 'rag' && (
           <RagChatPanel
+            lang={lang}
             orgId={orgId}
             role={role}
             docs={docs}
@@ -541,6 +589,7 @@ export function App() {
 
         {tab === 'eval' && (
           <EvalAndWebhooksPanel
+            lang={lang}
             role={role}
             summary={evalSummary}
             feedback={feedback}
