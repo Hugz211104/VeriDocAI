@@ -239,9 +239,20 @@ export const api = {
     ),
   getDocument: (ctx: RequestCtx, docId: string) =>
     apiFetch<DocumentDetail>(`/api/v1/documents/${encodeURIComponent(docId)}`, ctx),
-  uploadDocument: (ctx: RequestCtx, file: File) => {
+  uploadDocument: async (ctx: RequestCtx, file: File) => {
     const form = new FormData();
     form.append('file', file);
+    if (file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf') {
+      try {
+        const { extractPdfPages } = await import('./pdfExtract');
+        const parsedPages = await extractPdfPages(file);
+        if (parsedPages.length > 0) {
+          form.append('parsed_pages', JSON.stringify(parsedPages));
+        }
+      } catch {
+        // Leave parsed_pages unset so FastAPI pypdf or Edge fallback can handle it gracefully.
+      }
+    }
     const idempotencyKey =
       typeof crypto !== 'undefined' && 'randomUUID' in crypto
         ? crypto.randomUUID()

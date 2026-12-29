@@ -170,22 +170,43 @@ function extractLocal(pages) {
 
   if (docType !== 'INVOICE') {
     const lines = pages[0].text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    const title = lines.find((l) => l.length >= 6 && !/^(trường|khoa|đồ án|cộng hòa|sinh viên)/i.test(l)) || lines[0] || 'Document';
+    const title =
+      lines.find((l) => l.length >= 6 && !/^(trường|khoa|đồ án|cộng hòa|sinh viên|\d{1,2}:\d{2}|https?:\/\/)/i.test(l)) ||
+      lines[0] ||
+      'Document';
     const sections = [];
+    const seenSec = new Set();
     for (const p of pages) {
       for (const ln of p.text.split(/\r?\n/)) {
         const s = ln.trim();
-        if (s.length >= 4 && s.length <= 90 && /^(CHƯƠNG\s+\d+|MỤC LỤC|LỜI CẢM ƠN|PHỤ LỤC|TÀI LIỆU THAM KHẢO|ĐIỀU\s+\d+|\d+\.\s+)/i.test(s)) {
-          sections.push({ title: s, page_number: p.page_number });
-          if (sections.length >= 25) break;
+        if (
+          s.length >= 4 &&
+          s.length <= 95 &&
+          !/^https?:\/\//i.test(s) &&
+          /^(CHƯƠNG\s+\d+|MỤC LỤC|LỜI CẢM ƠN|PHỤ LỤC|TÀI LIỆU THAM KHẢO|ĐIỀU\s+\d+|CÁCH\s+\d+\s*:|LƯU Ý|MỘT SỐ LƯU Ý|\d+\.\s+[A-ZÀ-Ỹ])/i.test(s)
+        ) {
+          const key = s.toLowerCase();
+          if (!seenSec.has(key)) {
+            seenSec.add(key);
+            sections.push({ title: s, page_number: p.page_number });
+          }
+          if (sections.length >= 30) break;
         }
       }
-      if (sections.length >= 25) break;
+      if (sections.length >= 30) break;
     }
-    const urls = [...new Set(fullText.match(/https?:\/\/[^\s)\]>]+/g) || [])].slice(0, 12);
+    const urls = [...new Set(fullText.match(/https?:\/\/[^\s)\]>]+/g) || [])].slice(0, 15);
     const words = (fullText.match(/\S+/g) || []).length;
     const readable = pages.filter((p) => p.text.trim() && !p.text.startsWith('[Page ')).length;
-    const summary = fullText.replace(/\s+/g, ' ').trim().slice(0, 320);
+    const summaryText = fullText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length >= 25 && !/^https?:\/\//i.test(l))
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 360);
+    const summary = summaryText || fullText.replace(/\s+/g, ' ').trim().slice(0, 320);
     return {
       model_name: 'edge-doc-classifier-v1',
       latency_ms: Math.max(12, Date.now() - started + 15),
@@ -732,16 +753,36 @@ async function handleApi(request, env, url) {
     }
 
     const sha = await sha256Hex(rawBytes);
-    let pages;
-    if (filename.toLowerCase().endsWith('.pdf')) {
-      // shortcut: basic readable text check on Cloudflare Edge; use FastAPI pypdf or live Gemini for full binary PDFs
-      const decoded = new TextDecoder('utf-8', { fatal: false }).decode(rawBytes);
-      const clean = decoded.replace(/[^\x20-\x7E\u00A0-\u024F\u1E00-\u1EFF\n\r\t]/g, ' ').replace(/\s{3,}/g, ' ').trim();
-      pages = [{ page_number: 1, text: clean.length >= 60 ? clean.slice(0, 6000) : `Uploaded PDF "${filename}" (${Math.round(rawBytes.byteLength / 1024)} KB). Edge demo uses lightweight text decoding — run FastAPI backend (pypdf / Gemini API) for full compressed PDF parsing.` }];
-    } else {
-      const txt = new TextDecoder('utf-8').decode(rawBytes).trim();
-      const parts = txt.includes('\f') ? txt.split('\f').map((s) => s.trim()).filter(Boolean) : [txt];
-      pages = parts.map((text, idx) => ({ page_number: idx + 1, text }));
+    let pages = null;
+    const rawParsedPages = form.get('parsed_pages');
+    if (typeof rawParsedPages === 'string' && rawParsedPages.trim()) {
+      try {
+        const parsed = JSON.parse(rawParsedPages);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          pages = parsed
+            .slice(0, 300)
+            .map((p, idx) => ({
+              page_number: Number(p?.page_number) || idx + 1,
+              text: String(p?.text ?? '').trim() || `[Page ${idx + 1}: no embedded text detected]`,
+            }));
+        }
+      } catch {
+        pages = null;
+      }
+    }
+
+    if (!pages) {
+      if (filename.toLowerCase().endsWith('.pdf')) {
+        // Never decode binary FlateDecode PDF streams as UTF-8 text (prevents %PDF-1.4 garbage).
+        pages = [{
+          page_number: 1,
+          text: `[Page 1: Compressed PDF "${filename}" (${Math.round(rawBytes.byteLength / 1024)} KB) — upload via the VeriDoc Web UI (client-side PDF.js) or use the FastAPI backend (pypdf / Gemini API) for full text extraction.]`,
+        }];
+      } else {
+        const txt = new TextDecoder('utf-8').decode(rawBytes).trim();
+        const parts = txt.includes('\f') ? txt.split('\f').map((s) => s.trim()).filter(Boolean) : [txt];
+        pages = parts.map((text, idx) => ({ page_number: idx + 1, text }));
+      }
     }
 
     const result = extractLocal(pages);
