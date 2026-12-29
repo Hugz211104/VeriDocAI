@@ -12,6 +12,7 @@ from fastapi.responses import StreamingResponse
 
 from app.config import settings
 from app.db import (
+    compute_eval_summary,
     find_duplicate_in_org,
     get_conn,
     get_document_detail,
@@ -21,6 +22,7 @@ from app.db import (
     list_organizations,
     list_webhook_deliveries,
     record_webhook_delivery,
+    replay_webhook_delivery,
     utc_now_iso,
 )
 from app.schemas import (
@@ -29,12 +31,16 @@ from app.schemas import (
     DocumentDetail,
     DocumentSummary,
     EvalFeedbackRecord,
+    EvalSummary,
     Organization,
+    RagQueryRequest,
+    RagQueryResponse,
     UpdateExtractionRequest,
     UserRole,
     WebhookDelivery,
 )
 from app.services.pipeline import process_upload_pipeline, retry_document_extraction
+from app.services.rag import answer_rag_query
 from app.services.reconciler import reconcile_invoice
 
 VALID_ROLES = {"OWNER", "REVIEWER", "VIEWER"}
@@ -392,3 +398,30 @@ def get_webhook_deliveries(ctx: RequestContext = Depends(get_request_context)):
         raise HTTPException(status_code=403, detail="VIEWER cannot inspect webhook payloads.")
     with get_conn() as conn:
         return list_webhook_deliveries(conn, org_id=ctx.org_id)
+
+
+@app.post("/api/v1/webhooks/deliveries/{delivery_id}/replay", response_model=WebhookDelivery)
+def replay_webhook(delivery_id: str, ctx: RequestContext = Depends(require_editor)):
+    with get_conn() as conn:
+        replayed = replay_webhook_delivery(conn, org_id=ctx.org_id, delivery_id=delivery_id)
+    if not replayed:
+        raise HTTPException(status_code=404, detail="Webhook delivery not found in this organization.")
+    return replayed
+
+
+@app.get("/api/v1/eval/summary", response_model=EvalSummary)
+def get_eval_summary(ctx: RequestContext = Depends(get_request_context)):
+    with get_conn() as conn:
+        return compute_eval_summary(conn, org_id=ctx.org_id)
+
+
+@app.post("/api/v1/rag/query", response_model=RagQueryResponse)
+def rag_query(body: RagQueryRequest, ctx: RequestContext = Depends(get_request_context)):
+    with get_conn() as conn:
+        return answer_rag_query(
+            conn,
+            org_id=ctx.org_id,
+            query=body.query,
+            top_k=body.top_k,
+            document_id=body.document_id,
+        )

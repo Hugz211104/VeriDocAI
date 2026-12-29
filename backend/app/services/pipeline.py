@@ -9,6 +9,7 @@ from app.db import find_duplicate_in_org, get_document_detail, utc_now_iso
 from app.schemas import DocumentDetail
 from app.services.extractor import extract_invoice
 from app.services.parser import compute_sha256, parse_document_pages
+from app.services.rag import replace_document_chunks
 from app.services.reconciler import reconcile_invoice
 
 
@@ -121,6 +122,11 @@ def process_upload_pipeline(
             ),
         )
         conn.execute(
+            "UPDATE documents SET status = 'EMBEDDING', updated_at = ? WHERE id = ?",
+            (utc_now_iso(), doc_id),
+        )
+        replace_document_chunks(conn, org_id=org_id, document_id=doc_id, pages=pages)
+        conn.execute(
             "UPDATE documents SET status = 'READY', updated_at = ? WHERE id = ?", (done_at, doc_id)
         )
         conn.execute(
@@ -202,6 +208,7 @@ def retry_document_extraction(conn: sqlite3.Connection, *, org_id: str, doc_id: 
             now,
         ),
     )
+    replace_document_chunks(conn, org_id=org_id, document_id=doc_id, pages=detail.pages)
     conn.execute("UPDATE documents SET status = 'READY', updated_at = ? WHERE id = ?", (now, doc_id))
     conn.execute(
         "UPDATE document_jobs SET stage = 'COMPLETED', status = 'COMPLETED', updated_at = ? WHERE id = ?",

@@ -46,12 +46,21 @@ flowchart LR
 
 - [x] **Milestone 1 — Multi-Tenant Core, Async Extraction & Verification UI**
   - PostgreSQL + `pgvector` + RLS migration (`supabase/migrations/202612300001_veridoc_core.sql`)
-  - FastAPI backend with idempotent job state machine (`QUEUED → PARSING → EXTRACTING → VERIFYING → READY / DLQ`), deterministic reconciler, RBAC + tenant isolation, human-in-the-loop edits (`eval_feedback`), and HMAC-SHA256 outbound webhooks
-  - React + TypeScript Split-View Inspector UI with Tenant/Role switchers, PDF/TXT upload, source page viewer, evidence highlight, live reconciliation checks, and Eval/Webhook logs
-  - Full `pytest` suite covering tenant isolation, RBAC, idempotency, math/duplicate checks, and webhook signing
-- [ ] **Milestone 2 — Hybrid RAG (`pgvector` + BM25 RRF) & Clickable Inline Citations**
-- [ ] **Milestone 3 — Automated AI Eval Harness (F1, Faithfulness, p95 Latency, Token Cost) & Webhook Replay DLQ UI**
-- [ ] **Milestone 4 — 1-Click Guest Sandbox Deployment, `k6` Load Test & GitHub Actions CI**
+  - FastAPI backend with idempotent job state machine (`QUEUED → PARSING → EXTRACTING → VERIFYING → EMBEDDING → READY / DLQ`), auto document classifier (`INVOICE` / `CONTRACT` / `REPORT` / `GENERAL`), deterministic reconciler, RBAC + tenant isolation, delete endpoint, human-in-the-loop edits (`eval_feedback`), and HMAC-SHA256 outbound webhooks
+  - React + TypeScript Split-View Inspector UI with Tenant/Role switchers, PDF/TXT drag-and-drop upload, bounded pagination for 67+ page PDFs, search & filter pills, and Eval/Webhook logs
+- [x] **Milestone 2 — Hybrid RAG (BM25 + Vector RRF) & Clickable Inline Citations**
+  - Chunking with exact page mapping (`backend/app/services/rag.py`), Vietnamese accent-aware BM25 + Cosine Vector search fused via Reciprocal Rank Fusion (RRF), automatic backfill on startup
+  - Anti-hallucination abstention gate (`grounded: false` when evidence is insufficient)
+  - Live **Hybrid RAG Chat** UI with clickable citation cards showing `RRF` / `BM25` / `Vec` scores that jump straight to the exact PDF page
+- [x] **Milestone 3 (Core Live) — AI Eval Observability & Webhook Replay**
+  - Live `GET /api/v1/eval/summary` KPI dashboard (`Auto-Pass Rate`, `Human Correction Rate`, `Avg/p95 Latency`, `Total Tokens`, `Indexed Chunks`, type breakdown)
+  - 1-click **Webhook Replay** (`POST /api/v1/webhooks/deliveries/{id}/replay`) with fresh HMAC-SHA256 verification
+- [ ] **Milestone 4 — Live Gemini/Supabase Cutover, 1-Click Guest Sandbox Deployment, `k6` Load Test & GitHub Actions CI**
+
+## Installed Agent Skills & Design System
+
+- **`.agents/skills/ui-ux-pro-max/`** — generated light AI-Native design system persisted in `design-system/veridoc-ai/` (`MASTER.md`, `tokens.json`, `tokens.css`) using `Fira Code` + `Fira Sans`, `#7C3AED` primary, `#0E7490` accessible CTA, `#FAF5FF` canvas.
+- **`.agents/skills/ponytail/`** (+ `ponytail-audit`, `ponytail-review`, `ponytail-debt`, `.agents/rules/ponytail.md`) — minimal-diff engineering discipline with tests on all risky branches.
 
 ---
 

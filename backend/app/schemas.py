@@ -187,3 +187,44 @@ class EvalFeedbackRecord(BaseModel):
     human_value: str | None
     corrected_by: str
     created_at: str
+
+
+class RagQueryRequest(BaseModel):
+    query: str = Field(min_length=2, max_length=500)
+    top_k: int = Field(default=5, ge=1, le=10)
+    document_id: str | None = None
+
+
+class RagCitation(BaseModel):
+    chunk_id: str
+    document_id: str
+    filename: str
+    page_number: int
+    snippet: str
+    rrf_score: float
+    bm25_score: float
+    vector_score: float
+
+
+class RagQueryResponse(BaseModel):
+    org_id: str
+    query: str
+    answer: str
+    grounded: bool
+    citations: list[RagCitation]
+    latency_ms: int
+    model_name: str
+
+
+class EvalSummary(BaseModel):
+    org_id: str
+    total_documents: int
+    pass_rate: float
+    correction_rate: float
+    avg_latency_ms: int
+    p95_latency_ms: int
+    total_tokens: int
+    total_chunks: int
+    feedback_count: int
+    webhook_delivered_count: int
+    by_type: dict[str, int]

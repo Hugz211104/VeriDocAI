@@ -14,6 +14,7 @@ from app.schemas import (
     DocumentPage,
     DocumentSummary,
     EvalFeedbackRecord,
+    EvalSummary,
     ExtractedInvoice,
     ExtractionRecord,
     JobRecord,
@@ -23,6 +24,7 @@ from app.schemas import (
     WebhookDelivery,
 )
 from app.services.parser import compute_sha256
+from app.services.rag import backfill_missing_chunks
 from app.services.reconciler import reconcile_invoice
 from app.services.webhooks import sign_webhook_payload
 
@@ -35,6 +37,7 @@ def init_db(db_path: str | None = None) -> None:
     path = Path(db_path or settings.sqlite_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(path) as conn:
+        conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
         conn.executescript(
             """
@@ -122,9 +125,22 @@ def init_db(db_path: str | None = None) -> None:
                 status TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS document_chunks (
+                id TEXT PRIMARY KEY,
+                org_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+                document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                page_number INTEGER NOT NULL,
+                chunk_index INTEGER NOT NULL,
+                content TEXT NOT NULL,
+                vector_json TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_chunks_org_doc ON document_chunks(org_id, document_id);
             """
         )
         seed_sandbox_data(conn)
+        backfill_missing_chunks(conn)
 
 
 @contextmanager
@@ -721,3 +737,87 @@ def list_eval_feedback(conn: sqlite3.Connection, *, org_id: str) -> list[EvalFee
         (org_id,),
     ).fetchall()
     return [EvalFeedbackRecord(**dict(r)) for r in rows]
+
+
+def replay_webhook_delivery(
+    conn: sqlite3.Connection, *, org_id: str, delivery_id: str
+) -> WebhookDelivery | None:
+    row = conn.execute(
+        "SELECT * FROM webhook_deliveries WHERE id = ? AND org_id = ?",
+        (delivery_id, org_id),
+    ).fetchone()
+    if not row:
+        return None
+    payload = json.loads(row["payload_json"])
+    attempts = int(row["attempts"]) + 1
+    sig = sign_webhook_payload(payload)
+    conn.execute(
+        "UPDATE webhook_deliveries SET attempts = ?, signature_hmac = ?, http_status = 200, status = 'DELIVERED' WHERE id = ? AND org_id = ?",
+        (attempts, sig, delivery_id, org_id),
+    )
+    return WebhookDelivery(
+        id=row["id"],
+        org_id=row["org_id"],
+        document_id=row["document_id"],
+        event_type=row["event_type"],
+        target_url=row["target_url"],
+        payload=payload,
+        signature_hmac=sig,
+        http_status=200,
+        attempts=attempts,
+        status="DELIVERED",
+        created_at=row["created_at"],
+    )
+
+
+def compute_eval_summary(conn: sqlite3.Connection, *, org_id: str) -> EvalSummary:
+    ext_rows = conn.execute(
+        "SELECT extracted_json, reconciliation_json, latency_ms, token_usage_json, human_corrected FROM extractions WHERE org_id = ?",
+        (org_id,),
+    ).fetchall()
+    total = len(ext_rows)
+    passed = 0
+    corrected = 0
+    latencies: list[int] = []
+    total_tokens = 0
+    by_type: dict[str, int] = {}
+
+    for r in ext_rows:
+        ext = json.loads(r["extracted_json"])
+        rec = json.loads(r["reconciliation_json"])
+        tok = json.loads(r["token_usage_json"])
+        dtype = ext.get("document_type") or "INVOICE"
+        by_type[dtype] = by_type.get(dtype, 0) + 1
+        if rec.get("overall_status") == "PASS":
+            passed += 1
+        if r["human_corrected"]:
+            corrected += 1
+        latencies.append(int(r["latency_ms"] or 0))
+        total_tokens += int(tok.get("total_tokens", 0) or 0)
+
+    latencies.sort()
+    avg_lat = round(sum(latencies) / total) if total else 0
+    p95_lat = latencies[min(total - 1, int(total * 0.95))] if total else 0
+    total_chunks = conn.execute(
+        "SELECT COUNT(*) FROM document_chunks WHERE org_id = ?", (org_id,)
+    ).fetchone()[0]
+    fb_count = conn.execute(
+        "SELECT COUNT(*) FROM eval_feedback WHERE org_id = ?", (org_id,)
+    ).fetchone()[0]
+    wh_count = conn.execute(
+        "SELECT COUNT(*) FROM webhook_deliveries WHERE org_id = ? AND status = 'DELIVERED'", (org_id,)
+    ).fetchone()[0]
+
+    return EvalSummary(
+        org_id=org_id,
+        total_documents=total,
+        pass_rate=round(passed / total, 4) if total else 0.0,
+        correction_rate=round(corrected / total, 4) if total else 0.0,
+        avg_latency_ms=avg_lat,
+        p95_latency_ms=p95_lat,
+        total_tokens=total_tokens,
+        total_chunks=total_chunks,
+        feedback_count=fb_count,
+        webhook_delivered_count=wh_count,
+        by_type=by_type,
+    )

@@ -263,3 +263,61 @@ def test_report_classification_and_delete(client: TestClient):
         ).status_code
         == 200
     )
+
+
+def test_hybrid_rag_citations_and_tenant_isolation(client: TestClient):
+    # Query matching Acme packaging invoice
+    res = client.post(
+        "/api/v1/rag/query",
+        headers={"X-Org-Id": "org-acme", "X-User-Role": "VIEWER"},
+        json={"query": "Ly nhựa PP 500ml và kho Thủ Đức"},
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["grounded"] is True
+    assert len(data["citations"]) >= 1
+    assert all(c["document_id"].startswith("doc-acme") for c in data["citations"])
+    assert data["citations"][0]["rrf_score"] > 0
+
+    # Cross-tenant leak check: Saigon Plastic invoice text MUST NOT appear in Acme RAG
+    leak = client.post(
+        "/api/v1/rag/query",
+        headers={"X-Org-Id": "org-acme"},
+        json={"query": "Hạt nhựa PP nguyên sinh Bình Minh BM-2026-7710"},
+    )
+    assert leak.status_code == 200
+    assert not any(c["document_id"] == "doc-saigon-001" for c in leak.json()["citations"])
+
+    # Anti-hallucination refusal for unrelated question
+    refused = client.post(
+        "/api/v1/rag/query",
+        headers={"X-Org-Id": "org-acme"},
+        json={"query": "quantum teleportation banana spaceship"},
+    )
+    assert refused.status_code == 200
+    assert refused.json()["grounded"] is False
+    assert refused.json()["citations"] == []
+
+
+def test_eval_summary_and_webhook_replay(client: TestClient):
+    summary = client.get("/api/v1/eval/summary", headers={"X-Org-Id": "org-acme"}).json()
+    assert summary["total_documents"] == 2
+    assert summary["total_chunks"] >= 2
+    assert summary["by_type"]["INVOICE"] == 2
+    assert summary["p95_latency_ms"] >= summary["avg_latency_ms"]
+
+    # Saigon has seeded webhook wh-seed-001
+    denied = client.post(
+        "/api/v1/webhooks/deliveries/wh-seed-001/replay",
+        headers={"X-Org-Id": "org-saigon", "X-User-Role": "VIEWER"},
+    )
+    assert denied.status_code == 403
+
+    replayed = client.post(
+        "/api/v1/webhooks/deliveries/wh-seed-001/replay",
+        headers={"X-Org-Id": "org-saigon", "X-User-Role": "OWNER"},
+    )
+    assert replayed.status_code == 200
+    wh = replayed.json()
+    assert wh["attempts"] == 2
+    assert verify_webhook_signature(wh["payload"], wh["signature_hmac"])

@@ -2,8 +2,69 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Tokens derived from design-system/veridoc-ai/MASTER.md (ui-ux-pro-max) */
+:root {
+  --color-primary: #7c3aed;
+  --color-primary-hover: #6d28d9;
+  --color-on-primary: #ffffff;
+  --color-secondary: #a78bfa;
+  --color-accent: #0891b2;
+  --color-accent-strong: #0e7490;
+  --color-on-accent: #ffffff;
+  --color-background: #faf5ff;
+  --color-surface: #ffffff;
+  --color-foreground: #1e1b4b;
+  --color-muted: #eceef9;
+  --color-muted-foreground: #475569;
+  --color-border: #ddd6fe;
+  --color-destructive: #dc2626;
+  --color-ring: #7c3aed;
+  --font-heading: 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+  --font-body: 'Fira Sans', system-ui, -apple-system, sans-serif;
+}
+
 @layer base {
-  body {
-    @apply bg-slate-950 text-slate-100;
+  html {
+    font-family: var(--font-body);
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-heading {
+    font-family: var(--font-heading);
+  }
+
+  button,
+  a,
+  select,
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

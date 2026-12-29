@@ -165,6 +165,41 @@ export interface HealthInfo {
   model: string;
 }
 
+export interface RagCitation {
+  chunk_id: string;
+  document_id: string;
+  filename: string;
+  page_number: number;
+  snippet: string;
+  rrf_score: number;
+  bm25_score: number;
+  vector_score: number;
+}
+
+export interface RagQueryResponse {
+  org_id: string;
+  query: string;
+  answer: string;
+  grounded: boolean;
+  citations: RagCitation[];
+  latency_ms: number;
+  model_name: string;
+}
+
+export interface EvalSummary {
+  org_id: string;
+  total_documents: number;
+  pass_rate: number;
+  correction_rate: number;
+  avg_latency_ms: number;
+  p95_latency_ms: number;
+  total_tokens: number;
+  total_chunks: number;
+  feedback_count: number;
+  webhook_delivered_count: number;
+  by_type: Record<string, number>;
+}
+
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) || 'http://127.0.0.1:8000';
 
 export interface RequestCtx {
@@ -242,6 +277,23 @@ export const api = {
       { method: 'DELETE' },
     ),
   evalFeedback: (ctx: RequestCtx) => apiFetch<EvalFeedbackRecord[]>('/api/v1/eval-feedback', ctx),
+  evalSummary: (ctx: RequestCtx) => apiFetch<EvalSummary>('/api/v1/eval/summary', ctx),
   webhookDeliveries: (ctx: RequestCtx) =>
     apiFetch<WebhookDelivery[]>('/api/v1/webhooks/deliveries', ctx),
+  replayWebhook: (ctx: RequestCtx, deliveryId: string) =>
+    apiFetch<WebhookDelivery>(
+      `/api/v1/webhooks/deliveries/${encodeURIComponent(deliveryId)}/replay`,
+      ctx,
+      { method: 'POST' },
+    ),
+  ragQuery: (ctx: RequestCtx, query: string, documentId?: string, topK = 5) =>
+    apiFetch<RagQueryResponse>('/api/v1/rag/query', ctx, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query,
+        top_k: topK,
+        document_id: documentId || null,
+      }),
+    }),
 };
