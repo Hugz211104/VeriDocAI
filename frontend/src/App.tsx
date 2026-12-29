@@ -8,6 +8,7 @@ import {
   MessageSquareText,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Upload,
   XCircle,
 } from 'lucide-react';
@@ -169,6 +170,22 @@ export function App() {
     }
   };
 
+  const handleDelete = async (docId: string, filename: string) => {
+    if (!window.confirm(`Delete "${filename}" from this workspace?`)) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api.deleteDocument({ orgId, role }, docId);
+      setNotice({ tone: 'ok', text: `Deleted ${filename}.` });
+      if (selectedId === docId) setSelectedId(null);
+      await loadWorkspace(orgId, role);
+    } catch (err) {
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Delete failed' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       {/* Top bar */}
@@ -275,7 +292,7 @@ export function App() {
               className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-40"
             >
               <Upload className="h-3.5 w-3.5" />
-              {busy ? 'Processing…' : 'Upload PDF / TXT Invoice'}
+              {busy ? 'Processing…' : 'Upload PDF / TXT'}
             </button>
           </div>
         </div>
@@ -296,44 +313,69 @@ export function App() {
         {tab === 'documents' && (
           <div className="space-y-4">
             {/* Document Queue Strip */}
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {docs.map((d) => {
                 const active = d.id === selectedId;
+                const dType = d.document_type ?? 'INVOICE';
+                const subtitle = d.display_title || d.vendor_name || 'Unclassified document';
                 return (
-                  <button
+                  <div
                     key={d.id}
-                    type="button"
-                    onClick={() => void selectDoc(d.id)}
-                    className={`rounded-xl border p-3.5 text-left transition ${
+                    className={`group flex min-w-0 flex-col justify-between rounded-xl border p-3.5 text-left transition ${
                       active
                         ? 'border-indigo-500 bg-indigo-500/10'
                         : 'border-slate-800 bg-slate-900/70 hover:border-slate-700'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="truncate text-xs font-semibold text-slate-100">{d.filename}</p>
-                      {d.reconciliation_status === 'PASS' ? (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                      ) : d.reconciliation_status === 'WARNING' ? (
-                        <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
-                      ) : (
-                        <XCircle className="h-4 w-4 shrink-0 text-rose-400" />
-                      )}
-                    </div>
-                    <p className="mt-1 truncate text-[11px] text-slate-400">
-                      {d.vendor_name || 'Unextracted vendor'}
-                    </p>
-                    <div className="mt-2.5 flex items-center justify-between font-mono text-[11px]">
-                      <span className="text-slate-200">
-                        {d.total_amount != null
+                    <button
+                      type="button"
+                      onClick={() => void selectDoc(d.id)}
+                      className="min-w-0 w-full text-left"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-100" title={d.filename}>
+                          {d.filename}
+                        </p>
+                        {d.reconciliation_status === 'PASS' ? (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                        ) : d.reconciliation_status === 'WARNING' ? (
+                          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+                        ) : (
+                          <XCircle className="h-4 w-4 shrink-0 text-rose-400" />
+                        )}
+                      </div>
+                      <p className="mt-1 truncate text-[11px] text-slate-400" title={subtitle}>
+                        {subtitle}
+                      </p>
+                    </button>
+                    <div className="mt-2.5 flex items-center justify-between gap-2 font-mono text-[11px]">
+                      <span className="truncate text-slate-200">
+                        {dType === 'INVOICE' && d.total_amount != null
                           ? `${d.total_amount.toLocaleString()} ${d.currency ?? 'VND'}`
-                          : '—'}
+                          : `${d.page_count} page(s)`}
                       </span>
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
-                        {d.status}
-                      </span>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] text-indigo-300">
+                          {dType}
+                        </span>
+                        <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+                          {d.status}
+                        </span>
+                        {role !== 'VIEWER' && (
+                          <button
+                            type="button"
+                            aria-label={`Delete ${d.filename}`}
+                            title="Delete document"
+                            disabled={busy}
+                            onClick={() => void handleDelete(d.id, d.filename)}
+                            className="ml-0.5 rounded p-1 text-slate-500 hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-40"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>

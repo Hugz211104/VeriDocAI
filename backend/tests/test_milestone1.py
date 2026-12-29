@@ -208,3 +208,58 @@ def test_sse_events_and_viewer_webhook_restriction(client: TestClient):
         "/api/v1/webhooks/deliveries", headers={"X-Org-Id": "org-acme", "X-User-Role": "VIEWER"}
     )
     assert denied.status_code == 403
+
+
+def test_report_classification_and_delete(client: TestClient):
+    report_txt = (
+        "TRƯỜNG ĐẠI HỌC NGUYỄN TẤT THÀNH\n"
+        "KHOA CÔNG NGHỆ THÔNG TIN\n"
+        "ĐỒ ÁN CHUYÊN ĐỀ TỐT NGHIỆP\n"
+        "WEBXR KHÁM PHÁ 10 LOÀI ĐỘNG VẬT 3D\n"
+        "Sinh viên thực hiện: NGUYỄN VIỆT HƯNG\n"
+        "TP. HCM, tháng 12 năm 2026\f"
+        "MỤC LỤC\n"
+        "CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI\n"
+        "Xây dựng ứng dụng WebXR sở thú ảo 3D bằng A-Frame/Three.js để tham quan và tìm hiểu 10 loài động vật có mô hình tối ưu Draco và thuyết minh tiếng Việt.\n"
+        "https://github.com/Hugz211104/WEB-XR\f"
+        "TÀI LIỆU THAM KHẢO\n"
+        "[1] W3C WebXR Device API\n"
+    )
+    res = client.post(
+        "/api/v1/documents",
+        headers={"X-Org-Id": "org-acme", "X-User-Role": "OWNER"},
+        files={"file": ("thesis.txt", io.BytesIO(report_txt.encode("utf-8")), "text/plain")},
+    )
+    assert res.status_code == 201
+    doc = res.json()
+    assert doc["document_type"] == "REPORT"
+    assert doc["extraction"]["reconciliation"]["overall_status"] == "PASS"
+    meta = doc["extraction"]["extracted"]["document_meta"]
+    assert "WEBXR" in meta["title"].upper()
+    assert any("CHƯƠNG 1" in s["title"].upper() for s in meta["sections"])
+    assert "https://github.com/Hugz211104/WEB-XR" in meta["urls"]
+
+    # VIEWER cannot delete
+    assert (
+        client.delete(
+            f"/api/v1/documents/{doc['id']}",
+            headers={"X-Org-Id": "org-acme", "X-User-Role": "VIEWER"},
+        ).status_code
+        == 403
+    )
+    # Cross-tenant delete blocked
+    assert (
+        client.delete(
+            f"/api/v1/documents/{doc['id']}",
+            headers={"X-Org-Id": "org-saigon", "X-User-Role": "OWNER"},
+        ).status_code
+        == 404
+    )
+    # Owner delete succeeds
+    assert (
+        client.delete(
+            f"/api/v1/documents/{doc['id']}",
+            headers={"X-Org-Id": "org-acme", "X-User-Role": "OWNER"},
+        ).status_code
+        == 200
+    )

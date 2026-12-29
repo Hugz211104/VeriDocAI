@@ -21,6 +21,83 @@ def reconcile_invoice(
     checks: list[ReconciliationCheck] = []
     cur = invoice.currency or "VND"
 
+    # Non-invoice documents (REPORT / CONTRACT / GENERAL) run document quality checks instead of VAT math
+    if invoice.document_type != "INVOICE":
+        meta = invoice.document_meta
+        checks.append(
+            ReconciliationCheck(
+                code="DOCUMENT_CLASSIFICATION",
+                label="Auto document classification",
+                status="PASS",
+                expected="INVOICE / CONTRACT / REPORT / GENERAL",
+                actual=invoice.document_type,
+                detail=f"Detected as {invoice.document_type} — invoice VAT math rules skipped. Ready for indexing & RAG.",
+            )
+        )
+        readable = meta.readable_pages if meta else 0
+        total_pg = meta.total_pages if meta else 1
+        ratio = readable / max(total_pg, 1)
+        checks.append(
+            ReconciliationCheck(
+                code="TEXT_READABILITY",
+                label="Embedded text readability",
+                status="PASS" if ratio >= 0.8 else "WARNING",
+                expected="≥ 80% pages contain extractable text",
+                actual=f"{readable}/{total_pg} pages ({ratio:.0%})",
+                detail=(
+                    "Document text extracted cleanly across pages."
+                    if ratio >= 0.8
+                    else "Some pages look scanned/image-only and may need multimodal OCR."
+                ),
+            )
+        )
+        has_meta = bool(meta and meta.title.strip())
+        checks.append(
+            ReconciliationCheck(
+                code="METADATA_COMPLETENESS",
+                label="Title & structure extraction",
+                status="PASS" if has_meta else "WARNING",
+                expected="Title + section headings",
+                actual=(
+                    f"{len(meta.sections)} section(s), {meta.word_count:,} words"
+                    if meta
+                    else "Missing metadata"
+                ),
+                detail=(
+                    "Extracted document title and outline sections linked to source page numbers."
+                    if has_meta
+                    else "Could not confidently detect a cover title."
+                ),
+            )
+        )
+        is_dup = duplicate_of_document_id is not None
+        checks.append(
+            ReconciliationCheck(
+                code="DUPLICATE_CHECK",
+                label="Tenant-scoped duplicate detection",
+                status="ERROR" if is_dup else "PASS",
+                expected="Unique SHA-256 within organization",
+                actual=f"Duplicate of {duplicate_of_document_id}" if is_dup else "Unique in workspace",
+                detail=(
+                    duplicate_reason
+                    or f"Matches an existing document in this organization ({duplicate_of_document_id})."
+                    if is_dup
+                    else "No duplicate file hash found inside this tenant."
+                ),
+            )
+        )
+        statuses = {c.status for c in checks}
+        overall: ReconciliationStatus = (
+            "ERROR" if "ERROR" in statuses else "WARNING" if "WARNING" in statuses else "PASS"
+        )
+        return ReconciliationReport(
+            overall_status=overall,
+            checks=checks,
+            math_diff=0.0,
+            is_duplicate=is_dup,
+            duplicate_of_document_id=duplicate_of_document_id,
+        )
+
     # 1. Required fields
     missing: list[str] = []
     if not invoice.vendor_name.strip():

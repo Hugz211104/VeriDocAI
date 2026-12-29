@@ -513,10 +513,17 @@ def list_documents(
             continue
         extracted = json.loads(r["extracted_json"]) if r["extracted_json"] else {}
         reconcil = json.loads(r["reconciliation_json"]) if r["reconciliation_json"] else {}
+        doc_type = extracted.get("document_type") or "INVOICE"
+        doc_meta = extracted.get("document_meta") or {}
         vendor_name = extracted.get("vendor_name")
+        display_title = (
+            doc_meta.get("title")
+            if doc_type != "INVOICE" and doc_meta.get("title")
+            else (vendor_name or r["filename"])
+        )
         inv_no = extracted.get("invoice_number")
         if q_norm:
-            haystack = f"{r['filename']} {vendor_name or ''} {inv_no or ''}".lower()
+            haystack = f"{r['filename']} {display_title or ''} {vendor_name or ''} {inv_no or ''}".lower()
             if q_norm not in haystack:
                 continue
         results.append(
@@ -529,13 +536,15 @@ def list_documents(
                 page_count=r["page_count"],
                 status=r["status"],
                 uploaded_by=r["uploaded_by"],
+                document_type=doc_type,
+                display_title=display_title,
                 reconciliation_status=reconcil.get("overall_status"),
                 confidence_avg=r["confidence_avg"],
                 latency_ms=r["latency_ms"],
                 model_name=r["model_name"],
                 vendor_name=vendor_name,
                 invoice_number=inv_no,
-                total_amount=extracted.get("total_amount"),
+                total_amount=extracted.get("total_amount") if doc_type == "INVOICE" else None,
                 currency=extracted.get("currency"),
                 human_corrected=bool(r["human_corrected"]),
                 created_at=r["created_at"],
@@ -607,13 +616,26 @@ def get_document_detail(conn: sqlite3.Connection, *, org_id: str, doc_id: str) -
         page_count=r["page_count"],
         status=r["status"],
         uploaded_by=r["uploaded_by"],
+        document_type=extraction.extracted.document_type if extraction else "INVOICE",
+        display_title=(
+            extraction.extracted.document_meta.title
+            if extraction
+            and extraction.extracted.document_type != "INVOICE"
+            and extraction.extracted.document_meta
+            and extraction.extracted.document_meta.title
+            else (extraction.extracted.vendor_name if extraction and extraction.extracted.vendor_name else r["filename"])
+        ),
         reconciliation_status=extraction.reconciliation.overall_status if extraction else None,
         confidence_avg=extraction.confidence_avg if extraction else None,
         latency_ms=extraction.latency_ms if extraction else None,
         model_name=extraction.model_name if extraction else None,
         vendor_name=extraction.extracted.vendor_name if extraction else None,
         invoice_number=extraction.extracted.invoice_number if extraction else None,
-        total_amount=extraction.extracted.total_amount if extraction else None,
+        total_amount=(
+            extraction.extracted.total_amount
+            if extraction and extraction.extracted.document_type == "INVOICE"
+            else None
+        ),
         currency=extraction.extracted.currency if extraction else None,
         human_corrected=extraction.human_corrected if extraction else False,
         created_at=r["created_at"],

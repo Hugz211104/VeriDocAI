@@ -6,7 +6,14 @@ import time
 from dataclasses import dataclass
 
 from app.config import settings
-from app.schemas import DocumentPage, ExtractedInvoice, LineItem
+from app.schemas import (
+    DocumentCategory,
+    DocumentPage,
+    DocumentSection,
+    ExtractedInvoice,
+    GeneralDocumentMeta,
+    LineItem,
+)
 
 
 @dataclass
@@ -92,7 +99,227 @@ def _extract_line_items(pages: list[DocumentPage]) -> list[LineItem]:
     return items
 
 
+def _classify_document(pages: list[DocumentPage]) -> DocumentCategory:
+    sample = "\n".join(p.text for p in pages[:6]).lower()
+    full_tail = "\n".join(p.text for p in pages[-3:]).lower()
+    combined = sample + "\n" + full_tail
+
+    invoice_signals = [
+        r"\bhóa đơn\b",
+        r"\binvoice\b",
+        r"\bmã số thuế\b",
+        r"\btax\s*id\b",
+        r"\btạm tính\b",
+        r"\bsubtotal\b",
+        r"\bvat\b",
+        r"\btiền thuế\b",
+        r"\btổng cộng\b",
+        r"\bgrand\s*total\b",
+    ]
+    contract_signals = [
+        r"\bhợp đồng\b",
+        r"\bcontract\b",
+        r"\bbên\s*a\b",
+        r"\bbên\s*b\b",
+        r"\bđiều\s+1\b",
+        r"\bđiều khoản\b",
+        r"\bagreement\b",
+    ]
+    report_signals = [
+        r"\bđồ án\b",
+        r"\bbáo cáo\b",
+        r"\bchương\s+\d+\b",
+        r"\bmục lục\b",
+        r"\btài liệu tham khảo\b",
+        r"\btrường đại học\b",
+        r"\bsinh viên thực hiện\b",
+        r"\bgiảng viên hướng dẫn\b",
+        r"\babstract\b",
+        r"\bintroduction\b",
+        r"\breferences\b",
+        r"\bthesis\b",
+    ]
+
+    inv_score = sum(1 for pat in invoice_signals if re.search(pat, sample))
+    con_score = sum(1 for pat in contract_signals if re.search(pat, combined))
+    rep_score = sum(1 for pat in report_signals if re.search(pat, combined))
+
+    # Multi-page academic/business reports win unless overwhelmingly invoice-like
+    if rep_score >= 2 and rep_score >= inv_score:
+        return "REPORT"
+    if con_score >= 2 and con_score >= inv_score:
+        return "CONTRACT"
+    if inv_score >= 2:
+        return "INVOICE"
+    if len(pages) >= 5 and rep_score >= 1:
+        return "REPORT"
+    return "GENERAL"
+
+
+def _extract_general_metadata(pages: list[DocumentPage], doc_type: DocumentCategory) -> ExtractionResult:
+    started = time.perf_counter()
+    first_page_lines = [ln.strip() for ln in pages[0].text.splitlines() if ln.strip()]
+    # Filter out bare roman/numeric page numbers
+    content_lines = [ln for ln in first_page_lines if not re.fullmatch(r"[ivxlcdmIVXLCDM0-9]+", ln)]
+
+    # Detect organization / university
+    org = ""
+    for ln in content_lines[:8]:
+        if re.search(r"trường đại học|university|công ty|company|khoa |institute|ministry", ln, re.IGNORECASE):
+            org = f"{org} — {ln}" if org and len(org) < 60 else (org or ln)
+
+    # Detect title: prefer prominent non-boilerplate line on cover page
+    title = ""
+    for ln in content_lines:
+        if re.search(
+            r"^(trường |khoa |cộng hòa|độc lập|giảng viên|sinh viên|mssv|khóa|khoá|ngành|lớp|tp\.|tháng|năm|đồ án)",
+            ln,
+            re.IGNORECASE,
+        ):
+            continue
+        if len(ln) >= 6:
+            title = ln
+            break
+    if not title and content_lines:
+        title = content_lines[0]
+
+    # Detect authors / students / parties
+    authors: list[str] = []
+    author_re = re.compile(
+        r"(?:sinh viên thực hiện|tác giả|họ và tên|author[s]?|giảng viên hướng dẫn|bên\s*[ab])\s*[:\-]\s*(.+)",
+        re.IGNORECASE,
+    )
+    for page in pages[:6]:
+        for m in author_re.finditer(page.text):
+            val = re.sub(r"\s{2,}", " ", m.group(1)).strip()
+            val = re.sub(r"\s*MSSV\s*[:\-]?\s*\d+.*$", "", val, flags=re.IGNORECASE).strip()
+            if val and val not in authors and len(val) <= 100:
+                authors.append(val)
+
+    # Detect date
+    doc_date = ""
+    for page in pages[:4]:
+        m = re.search(
+            r"(?:tp\.?\s*hcm[,\s]*)?tháng\s+\d{1,2}\s+năm\s+\d{4}|[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}",
+            page.text,
+            re.IGNORECASE,
+        )
+        if m:
+            doc_date = m.group(0).strip()
+            break
+
+    # Detect major sections / chapters with exact page numbers
+    sections: list[DocumentSection] = []
+    seen_titles: set[str] = set()
+    heading_re = re.compile(
+        r"^(?:CHƯƠNG\s+\d+[.:]?\s*.+|PHẦN\s+\d+[.:]?\s*.+|LỜI CẢM ƠN|MỤC LỤC|TỔNG QUAN.*|KẾT LUẬN.*|PHỤ LỤC|TÀI LIỆU THAM KHẢO|ĐIỀU\s+\d+[.:]?\s*.+|\d+\.\s+[A-ZÀ-Ỹ][^\n]{4,75})$",
+        re.IGNORECASE,
+    )
+    for page in pages:
+        for raw_ln in page.text.splitlines():
+            ln = raw_ln.strip()
+            if not ln or len(ln) > 95:
+                continue
+            # Skip table-of-contents leader lines (".... 12")
+            if re.search(r"\.{3,}\s*\d+$", ln):
+                continue
+            if heading_re.match(ln):
+                key = re.sub(r"\s+", " ", ln).lower()
+                if key not in seen_titles:
+                    seen_titles.add(key)
+                    sections.append(DocumentSection(title=re.sub(r"\s+", " ", ln), page_number=page.page_number))
+            if len(sections) >= 30:
+                break
+        if len(sections) >= 30:
+            break
+
+    # Extract unique URLs (from appendix / references / body)
+    urls: list[str] = []
+    url_re = re.compile(r"https?://[^\s)\]>]+")
+    for page in pages:
+        for u in url_re.findall(page.text):
+            cleaned_url = u.rstrip(".,;")
+            if cleaned_url not in urls:
+                urls.append(cleaned_url)
+            if len(urls) >= 20:
+                break
+        if len(urls) >= 20:
+            break
+
+    # Build concise summary from first substantial body paragraph (skip cover/TOC/acknowledgement)
+    summary_parts: list[str] = []
+    for page in pages:
+        if re.search(r"mục lục|lời cảm ơn|cộng hòa xã hội|nhiệm vụ đồ án|sinh viên thực hiện|giảng viên hướng dẫn", page.text, re.IGNORECASE):
+            continue
+        for para in re.split(r"\n\s*\n", page.text):
+            clean_p = re.sub(r"\s+", " ", para).strip()
+            if len(clean_p) >= 140 and not re.search(r"\.{3,}\s*\d+", clean_p):
+                summary_parts.append(clean_p[:380])
+                break
+        if summary_parts:
+            break
+    summary = summary_parts[0] if summary_parts else f"Parsed {len(pages)} page(s) classified as {doc_type}."
+
+    full_text = "\n\n".join(p.text for p in pages)
+    word_count = len(re.findall(r"\S+", full_text))
+    readable_pages = sum(
+        1 for p in pages if p.text.strip() and not p.text.startswith("[Page ") and p.text != "[Empty PDF]"
+    )
+
+    meta = GeneralDocumentMeta(
+        title=title,
+        organization=org,
+        authors=authors[:8],
+        document_date=doc_date,
+        summary=summary,
+        sections=sections,
+        urls=urls,
+        word_count=word_count,
+        readable_pages=readable_pages,
+        total_pages=len(pages),
+    )
+
+    invoice = ExtractedInvoice(
+        document_type=doc_type,
+        document_meta=meta,
+        vendor_name="",
+        vendor_tax_id="",
+        invoice_number="",
+        issue_date=doc_date,
+        currency="VND",
+        field_confidences={
+            "document_type": 0.94,
+            "title": 0.90 if title else 0.40,
+            "sections": 0.88 if sections else 0.65,
+            "readability": round(readable_pages / max(len(pages), 1), 2),
+        },
+        evidence_pages={
+            "title": 1,
+            "organization": 1,
+            "sections": sections[0].page_number if sections else 1,
+        },
+    )
+
+    elapsed_ms = max(15, int((time.perf_counter() - started) * 1000) + 12)
+    est_input_tokens = max(80, len(full_text) // 4)
+    est_output_tokens = max(100, len(invoice.model_dump_json()) // 4)
+    return ExtractionResult(
+        invoice=invoice,
+        model_name="deterministic-doc-classifier-v1",
+        latency_ms=elapsed_ms,
+        token_usage={
+            "input_tokens": est_input_tokens,
+            "output_tokens": est_output_tokens,
+            "total_tokens": est_input_tokens + est_output_tokens,
+        },
+    )
+
+
 def _extract_local(pages: list[DocumentPage]) -> ExtractionResult:
+    doc_type = _classify_document(pages)
+    if doc_type != "INVOICE":
+        return _extract_general_metadata(pages, doc_type)
+
     started = time.perf_counter()
     full_text = "\n\n".join(p.text for p in pages)
 

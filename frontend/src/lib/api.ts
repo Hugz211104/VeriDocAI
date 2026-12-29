@@ -1,5 +1,24 @@
 export type UserRole = 'OWNER' | 'REVIEWER' | 'VIEWER';
+export type DocumentCategory = 'INVOICE' | 'CONTRACT' | 'REPORT' | 'GENERAL';
 export type ReconciliationStatus = 'PASS' | 'WARNING' | 'ERROR';
+
+export interface DocumentSection {
+  title: string;
+  page_number: number;
+}
+
+export interface GeneralDocumentMeta {
+  title: string;
+  organization: string;
+  authors: string[];
+  document_date: string;
+  summary: string;
+  sections: DocumentSection[];
+  urls: string[];
+  word_count: number;
+  readable_pages: number;
+  total_pages: number;
+}
 
 export interface Organization {
   id: string;
@@ -17,6 +36,8 @@ export interface LineItem {
 }
 
 export interface ExtractedInvoice {
+  document_type?: DocumentCategory;
+  document_meta?: GeneralDocumentMeta | null;
   vendor_name: string;
   vendor_tax_id: string;
   invoice_number: string;
@@ -91,6 +112,8 @@ export interface DocumentSummary {
   page_count: number;
   status: string;
   uploaded_by: string;
+  document_type?: DocumentCategory;
+  display_title?: string | null;
   reconciliation_status: ReconciliationStatus | null;
   confidence_avg: number | null;
   latency_ms: number | null;
@@ -212,6 +235,12 @@ export const api = {
     apiFetch<DocumentDetail>(`/api/v1/documents/${encodeURIComponent(docId)}/retry`, ctx, {
       method: 'POST',
     }),
+  deleteDocument: (ctx: RequestCtx, docId: string) =>
+    apiFetch<{ deleted: boolean; id: string }>(
+      `/api/v1/documents/${encodeURIComponent(docId)}`,
+      ctx,
+      { method: 'DELETE' },
+    ),
   evalFeedback: (ctx: RequestCtx) => apiFetch<EvalFeedbackRecord[]>('/api/v1/eval-feedback', ctx),
   webhookDeliveries: (ctx: RequestCtx) =>
     apiFetch<WebhookDelivery[]>('/api/v1/webhooks/deliveries', ctx),

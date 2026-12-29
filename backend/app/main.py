@@ -164,6 +164,17 @@ def get_document(doc_id: str, ctx: RequestContext = Depends(get_request_context)
     return detail
 
 
+@app.delete("/api/v1/documents/{doc_id}")
+def delete_document(doc_id: str, ctx: RequestContext = Depends(require_editor)):
+    with get_conn() as conn:
+        cur = conn.execute(
+            "DELETE FROM documents WHERE id = ? AND org_id = ?", (doc_id, ctx.org_id)
+        )
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Document not found in this organization.")
+    return {"deleted": True, "id": doc_id}
+
+
 @app.get("/api/v1/documents/{doc_id}/events")
 async def stream_document_events(doc_id: str, ctx: RequestContext = Depends(get_request_context)):
     with get_conn() as conn:

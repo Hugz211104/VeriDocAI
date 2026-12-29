@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 UserRole = Literal["OWNER", "REVIEWER", "VIEWER"]
+DocumentCategory = Literal["INVOICE", "CONTRACT", "REPORT", "GENERAL"]
 DocumentStatus = Literal[
     "QUEUED",
     "PARSING",
@@ -33,7 +34,27 @@ class LineItem(BaseModel):
     page_number: int = Field(default=1, ge=1)
 
 
+class DocumentSection(BaseModel):
+    title: str
+    page_number: int = Field(ge=1)
+
+
+class GeneralDocumentMeta(BaseModel):
+    title: str = ""
+    organization: str = ""
+    authors: list[str] = Field(default_factory=list)
+    document_date: str = ""
+    summary: str = ""
+    sections: list[DocumentSection] = Field(default_factory=list)
+    urls: list[str] = Field(default_factory=list)
+    word_count: int = 0
+    readable_pages: int = 0
+    total_pages: int = 0
+
+
 class ExtractedInvoice(BaseModel):
+    document_type: DocumentCategory = "INVOICE"
+    document_meta: GeneralDocumentMeta | None = None
     vendor_name: str = ""
     vendor_tax_id: str = ""
     invoice_number: str = ""
@@ -108,6 +129,8 @@ class DocumentSummary(BaseModel):
     page_count: int
     status: DocumentStatus
     uploaded_by: str
+    document_type: DocumentCategory = "INVOICE"
+    display_title: str | None = None
     reconciliation_status: ReconciliationStatus | None = None
     confidence_avg: float | None = None
     latency_ms: int | None = None

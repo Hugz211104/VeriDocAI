@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
   FileText,
   Lock,
   RefreshCw,
   Save,
+  Search,
   Send,
   ShieldAlert,
   XCircle,
@@ -48,23 +53,35 @@ export function SplitViewInspector({
 }: SplitViewInspectorProps) {
   const [activePage, setActivePage] = useState(1);
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
   const [draft, setDraft] = useState<ExtractedInvoice | null>(doc.extraction?.extracted ?? null);
 
   useEffect(() => {
     setDraft(doc.extraction?.extracted ?? null);
     setActivePage(1);
     setFocusedField(null);
+    setSearchTerm('');
   }, [doc.id, doc.extraction?.updated_at]);
 
   const canEdit = role === 'OWNER' || role === 'REVIEWER';
   const canOverride = role === 'OWNER';
+  const docType = draft?.document_type ?? doc.document_type ?? 'INVOICE';
+  const isInvoice = docType === 'INVOICE';
+  const meta = draft?.document_meta ?? null;
   const reconciliation = doc.extraction?.reconciliation;
+  const totalPages = Math.max(doc.pages.length, 1);
   const pageObj = doc.pages.find((p) => p.page_number === activePage) ?? doc.pages[0];
+
+  const matchingPages = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (q.length < 2) return [];
+    return doc.pages.filter((p) => p.text.toLowerCase().includes(q)).map((p) => p.page_number);
+  }, [doc.pages, searchTerm]);
 
   const focusField = (field: string) => {
     setFocusedField(field);
     const pg = draft?.evidence_pages?.[field];
-    if (pg && pg >= 1 && pg <= doc.pages.length) {
+    if (pg && pg >= 1 && pg <= totalPages) {
       setActivePage(pg);
     }
   };
@@ -86,6 +103,7 @@ export function SplitViewInspector({
   };
 
   const activeNeedle = (() => {
+    if (searchTerm.trim().length >= 2) return searchTerm.trim();
     if (!focusedField || !draft) return '';
     const raw = (draft as unknown as Record<string, unknown>)[focusedField];
     if (typeof raw === 'number' && raw > 0) return String(Math.round(raw));
@@ -99,52 +117,114 @@ export function SplitViewInspector({
 
   return (
     <div className="grid gap-4 lg:grid-cols-12">
-      {/* Left: Source Document Viewer */}
-      <section className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/70 lg:col-span-5">
-        <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+      {/* Left: Source Document Viewer (bounded for 1..500+ page PDFs) */}
+      <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70 lg:col-span-5">
+        <div className="flex flex-col gap-2.5 border-b border-slate-800 px-4 py-3">
           <div className="flex items-center gap-2 min-w-0">
-            <FileText className="h-4 w-4 text-indigo-400 shrink-0" />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-100">{doc.filename}</p>
-              <p className="font-mono text-[11px] text-slate-400">
-                SHA-256: {doc.sha256_hash.slice(0, 14)}… · {doc.page_count} page(s)
+            <FileText className="h-4 w-4 shrink-0 text-indigo-400" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-slate-100" title={doc.filename}>
+                {doc.filename}
+              </p>
+              <p className="truncate font-mono text-[11px] text-slate-400">
+                SHA-256: {doc.sha256_hash.slice(0, 14)}… · {totalPages} page(s)
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            {doc.pages.map((p) => (
+
+          {/* Compact pagination control — never overflows on 67+ page PDFs */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1">
               <button
-                key={p.page_number}
                 type="button"
-                onClick={() => setActivePage(p.page_number)}
-                className={`rounded-md px-2.5 py-1 font-mono text-xs transition ${
-                  activePage === p.page_number
-                    ? 'bg-indigo-500 text-white'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }`}
+                aria-label="Previous page"
+                disabled={activePage <= 1}
+                onClick={() => setActivePage((p) => Math.max(1, p - 1))}
+                className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40"
               >
-                P{p.page_number}
+                <ChevronLeft className="h-4 w-4" />
               </button>
-            ))}
+              <select
+                aria-label="Select page"
+                value={activePage}
+                onChange={(e) => setActivePage(Number(e.target.value))}
+                className="h-8 rounded-md border border-slate-700 bg-slate-950 px-2 font-mono text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              >
+                {doc.pages.map((p) => (
+                  <option key={p.page_number} value={p.page_number}>
+                    Page {p.page_number} / {totalPages}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                aria-label="Next page"
+                disabled={activePage >= totalPages}
+                onClick={() => setActivePage((p) => Math.min(totalPages, p + 1))}
+                className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="relative min-w-[140px] flex-1">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && matchingPages.length > 0) {
+                    const nextPg = matchingPages.find((p) => p > activePage) ?? matchingPages[0]!;
+                    setActivePage(nextPg);
+                  }
+                }}
+                placeholder="Find in PDF…"
+                className="h-8 w-full rounded-md border border-slate-700 bg-slate-950 pl-8 pr-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              />
+            </div>
           </div>
+
+          {matchingPages.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+              <span>{matchingPages.length} match page(s):</span>
+              {matchingPages.slice(0, 8).map((pg) => (
+                <button
+                  key={pg}
+                  type="button"
+                  onClick={() => setActivePage(pg)}
+                  className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                    pg === activePage
+                      ? 'bg-amber-500/30 text-amber-200'
+                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  P{pg}
+                </button>
+              ))}
+              {matchingPages.length > 8 && <span>+{matchingPages.length - 8} more</span>}
+            </div>
+          )}
         </div>
 
         <div className="flex-1 p-4">
-          <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Source Page {pageObj?.page_number ?? 1} / {doc.pages.length}</span>
-            {focusedField && (
-              <span className="font-mono text-amber-300">Highlighting: {focusedField}</span>
+          <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>
+              Viewing Page {pageObj?.page_number ?? 1} / {totalPages}
+            </span>
+            {focusedField && !searchTerm && (
+              <span className="truncate font-mono text-amber-300">Highlighting: {focusedField}</span>
             )}
           </div>
-          <pre className="max-h-[540px] overflow-auto whitespace-pre-wrap rounded-lg border border-slate-800 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-200">
+          <pre className="max-h-[540px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-slate-800 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-200">
             {pageObj ? highlightText(pageObj.text, activeNeedle) : 'No page content.'}
           </pre>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-            <span>
+            <span className="truncate">
               Model: <span className="font-mono text-slate-200">{doc.model_name ?? '—'}</span>
             </span>
-            <span>
+            <span className="shrink-0">
               Latency: <span className="font-mono text-slate-200">{doc.latency_ms ?? 0} ms</span> ·
               Tokens:{' '}
               <span className="font-mono text-slate-200">
@@ -155,16 +235,16 @@ export function SplitViewInspector({
         </div>
       </section>
 
-      {/* Right: Structured Extraction + Deterministic Reconciliation */}
-      <section className="flex flex-col gap-4 lg:col-span-7">
-        {/* Reconciliation Report */}
+      {/* Right: Quality/Reconciliation + Type-Aware Inspector */}
+      <section className="flex min-w-0 flex-col gap-4 lg:col-span-7">
+        {/* Reconciliation / Document Quality Gate */}
         {reconciliation && (
           <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <StatusIcon status={reconciliation.overall_status} />
                 <h3 className="text-sm font-semibold text-slate-100">
-                  Deterministic Reconciliation Gate
+                  {isInvoice ? 'Deterministic Reconciliation Gate' : 'Document Quality & Verification'}
                 </h3>
                 <span
                   className={`rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold ${
@@ -172,6 +252,9 @@ export function SplitViewInspector({
                   }`}
                 >
                   {reconciliation.overall_status}
+                </span>
+                <span className="rounded-full border border-indigo-500/30 bg-indigo-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-indigo-300">
+                  {docType}
                 </span>
               </div>
               {doc.status === 'APPROVED' && (
@@ -190,16 +273,137 @@ export function SplitViewInspector({
                     <StatusIcon status={c.status} />
                     <span>{c.label}</span>
                   </div>
-                  <p className="mt-1 text-[11px] opacity-90">{c.detail}</p>
+                  <p className="mt-1 break-words text-[11px] opacity-90">{c.detail}</p>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {/* Structured Editor */}
-        {draft ? (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-4">
+        {/* Type-Aware Right Body */}
+        {draft && !isInvoice && meta ? (
+          <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-indigo-300">
+                  <BookOpen className="h-4 w-4 shrink-0" />
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider">
+                    Auto-Classified {docType} Document
+                  </span>
+                </div>
+                <h3 className="mt-1 break-words text-base font-semibold text-white">
+                  {meta.title || doc.filename}
+                </h3>
+                {meta.organization && (
+                  <p className="mt-0.5 text-xs text-slate-400">{meta.organization}</p>
+                )}
+              </div>
+              {!canEdit && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] text-slate-300">
+                  <Lock className="h-3 w-3" /> Read-only
+                </span>
+              )}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
+                <p className="text-[10px] uppercase tracking-wider text-slate-500">Pages / Words</p>
+                <p className="mt-1 font-mono text-sm font-semibold text-slate-100">
+                  {meta.total_pages}p · {meta.word_count.toLocaleString()} words
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
+                <p className="text-[10px] uppercase tracking-wider text-slate-500">Date</p>
+                <p className="mt-1 text-xs font-medium text-slate-200">
+                  {meta.document_date || '—'}
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
+                <p className="text-[10px] uppercase tracking-wider text-slate-500">Authors / Parties</p>
+                <p className="mt-1 truncate text-xs font-medium text-slate-200" title={meta.authors.join(', ')}>
+                  {meta.authors.length > 0 ? meta.authors.join(', ') : '—'}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Extracted Summary
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-200">{meta.summary}</p>
+            </div>
+
+            {meta.sections.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Detected Outline / Sections ({meta.sections.length}) — click to jump
+                </p>
+                <div className="grid max-h-60 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                  {meta.sections.map((s, idx) => (
+                    <button
+                      key={`${s.page_number}-${idx}`}
+                      type="button"
+                      onClick={() => setActivePage(s.page_number)}
+                      className={`flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-xs transition ${
+                        activePage === s.page_number
+                          ? 'border-indigo-500/60 bg-indigo-500/15 text-indigo-100'
+                          : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700'
+                      }`}
+                    >
+                      <span className="truncate">{s.title}</span>
+                      <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                        P{s.page_number}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {meta.urls.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Links &amp; References ({meta.urls.length})
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {meta.urls.slice(0, 8).map((u) => (
+                    <a
+                      key={u}
+                      href={u}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex max-w-full items-center gap-1 truncate rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[10px] text-indigo-300 hover:border-indigo-500/50"
+                    >
+                      <ExternalLink className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{u}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3">
+              <button
+                type="button"
+                disabled={!canEdit || busy}
+                onClick={() => void onRetry()}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Re-run Classifier
+              </button>
+
+              <button
+                type="button"
+                disabled={!canEdit || busy || reconciliation?.overall_status === 'ERROR'}
+                onClick={() => void onApprove(false)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+              >
+                <Send className="h-3.5 w-3.5" /> Approve &amp; Fire Webhook
+              </button>
+            </div>
+          </div>
+        ) : draft ? (
+          <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
               <div>
                 <h3 className="text-sm font-semibold text-slate-100">
@@ -211,7 +415,7 @@ export function SplitViewInspector({
                   )}
                 </h3>
                 <p className="text-[11px] text-slate-400">
-                  Click any field to jump to & highlight its source page on the left.
+                  Click any field to jump to &amp; highlight its source page on the left.
                 </p>
               </div>
               {!canEdit && (
@@ -249,7 +453,7 @@ export function SplitViewInspector({
                       {conf !== undefined && (
                         <span
                           className={`font-mono ${
-                            isLow ? 'text-amber-300 font-semibold' : 'text-emerald-400'
+                            isLow ? 'font-semibold text-amber-300' : 'text-emerald-400'
                           }`}
                         >
                           {Math.round(conf * 100)}%
