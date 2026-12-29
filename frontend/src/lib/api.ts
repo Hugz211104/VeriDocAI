@@ -200,7 +200,9 @@ export interface EvalSummary {
   by_type: Record<string, number>;
 }
 
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) || 'http://127.0.0.1:8000';
+const API_BASE =
+  (import.meta.env.VITE_API_URL as string | undefined) ??
+  (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '');
 
 export interface RequestCtx {
   orgId: string;
