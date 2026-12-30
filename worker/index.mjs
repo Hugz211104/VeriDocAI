@@ -7,6 +7,7 @@ import {
   ensureUserHasWorkspace,
   getAuthPublicConfig,
   resolveOrgMembership,
+  VALID_ROLES,
 } from './lib/auth.mjs';
 import {
   chunkPages,
@@ -38,12 +39,33 @@ function shortId(prefix) {
   return `${prefix}-${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
 }
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+};
+
+function withSecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+    if (!headers.has(k)) headers.set(k, v);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      ...SECURITY_HEADERS,
       ...extraHeaders,
     },
   });
@@ -238,7 +260,7 @@ async function replaceChunksAndVectors(db, env, orgId, docId, pages) {
   const stmts = chunks.map((c, idx) =>
     db
       .prepare(
-        'INSERT INTO document_chunks (id, org_id, document_id, page_number, chunk_index, content, content_search, vector_json) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)',
+        "INSERT INTO document_chunks (id, org_id, document_id, page_number, chunk_index, content, content_search, vector_json) VALUES (?, ?, ?, ?, ?, ?, ?, '[]')",
       )
       .bind(chunkIds[idx], orgId, docId, c.page_number, c.chunk_index, c.content, stripAccents(c.content.toLowerCase())),
   );
@@ -263,7 +285,9 @@ async function getDocDetail(db, orgId, docId) {
   ]);
   const extracted = extRow ? JSON.parse(extRow.extracted_json) : null;
   const reconciliation = extRow ? JSON.parse(extRow.reconciliation_json) : null;
-  const tokenUsage = extRow?.token_usage_json ? JSON.parse(extRow.token_usage_json) : null;
+  const rawTok = extRow?.token_usage_json ? JSON.parse(extRow.token_usage_json) : null;
+  const tokenUsage = rawTok && typeof rawTok === 'object' && Object.keys(rawTok).length > 0 ? rawTok : null;
+  const confAvgVal = extRow && extRow.confidence_avg !== null && Number(extRow.confidence_avg) >= 0 ? Number(extRow.confidence_avg) : null;
   const docType = extracted?.document_type || 'INVOICE';
   const displayTitle =
     docType !== 'INVOICE' && extracted?.document_meta?.title
@@ -283,7 +307,7 @@ async function getDocDetail(db, orgId, docId) {
     document_type: docType,
     display_title: displayTitle,
     reconciliation_status: reconciliation?.overall_status || null,
-    confidence_avg: extRow ? extRow.confidence_avg : null,
+    confidence_avg: confAvgVal,
     latency_ms: extRow ? extRow.latency_ms : null,
     model_name: extRow ? extRow.model_name : null,
     vendor_name: extracted?.vendor_name || null,
@@ -302,7 +326,7 @@ async function getDocDetail(db, orgId, docId) {
           model_name: extRow.model_name,
           extracted,
           reconciliation,
-          confidence_avg: extRow.confidence_avg,
+          confidence_avg: confAvgVal,
           latency_ms: extRow.latency_ms,
           token_usage: tokenUsage,
           human_corrected: Boolean(extRow.human_corrected),
@@ -355,6 +379,42 @@ export async function handleApi(request, env, ctx, { fetchImpl = fetch } = {}) {
     return json(orgs);
   }
 
+  if (path === '/api/v1/orgs' && method === 'POST') {
+    const body = await request.json().catch(() => null);
+    const name = typeof body?.name === 'string' ? body.name.trim() : '';
+    const description = typeof body?.description === 'string' ? body.description.trim().slice(0, 200) : 'Production workspace';
+    if (name.length < 2 || name.length > 80) {
+      return json({ detail: 'Organization name must be 2–80 characters.' }, 422);
+    }
+    const baseSlug = name
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 28) || 'org';
+    const suffix = crypto.randomUUID().replace(/-/g, '').slice(0, 6);
+    const newOrgId = `org-${baseSlug}-${suffix}`;
+    const slug = `${baseSlug}-${suffix}`;
+    const now = nowIso();
+    await db.batch([
+      db
+        .prepare('INSERT INTO organizations (id, slug, name, description, webhook_url) VALUES (?, ?, ?, ?, NULL)')
+        .bind(newOrgId, slug, name, description || 'Production workspace'),
+      db
+        .prepare('INSERT INTO org_memberships (org_id, user_id, email, role, created_at) VALUES (?, ?, ?, ?, ?)')
+        .bind(newOrgId, user.userId, user.email || '', 'OWNER', now),
+    ]);
+    await writeAuditLog(db, {
+      orgId: newOrgId,
+      userId: user.userId,
+      role: 'OWNER',
+      action: 'org.created',
+      metadata: { name },
+    });
+    return json({ id: newOrgId, slug, name, description: description || 'Production workspace', webhook_url: null, role: 'OWNER' }, 201);
+  }
+
   // Resolve tenant membership server-side
   const requestedOrgId = (url.searchParams.get('org_id') || '').trim() || null;
   const membership = await resolveOrgMembership(db, user, requestedOrgId);
@@ -384,22 +444,159 @@ export async function handleApi(request, env, ctx, { fetchImpl = fetch } = {}) {
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') return json({ detail: 'Invalid JSON body.' }, 400);
 
-    let cleanUrl = null;
-    if (body.webhook_url !== null && body.webhook_url !== undefined && String(body.webhook_url).trim() !== '') {
-      const check = validateWebhookUrl(String(body.webhook_url));
-      if (!check.ok) return json({ detail: check.error }, 422);
-      cleanUrl = check.url;
+    let cleanUrl = membership.webhook_url ?? null;
+    if ('webhook_url' in body) {
+      if (body.webhook_url === null || String(body.webhook_url).trim() === '') {
+        cleanUrl = null;
+      } else {
+        const check = validateWebhookUrl(String(body.webhook_url));
+        if (!check.ok) return json({ detail: check.error }, 422);
+        cleanUrl = check.url;
+      }
     }
 
-    await db.prepare('UPDATE organizations SET webhook_url = ? WHERE id = ?').bind(cleanUrl, orgId).run();
+    let nextName = membership.name;
+    if (typeof body.name === 'string') {
+      const trimmed = body.name.trim();
+      if (trimmed.length < 2 || trimmed.length > 80) {
+        return json({ detail: 'Organization name must be 2–80 characters.' }, 422);
+      }
+      nextName = trimmed;
+    }
+
+    const nextDesc =
+      typeof body.description === 'string'
+        ? body.description.trim().slice(0, 200) || membership.description
+        : membership.description;
+
+    await db
+      .prepare('UPDATE organizations SET name = ?, description = ?, webhook_url = ? WHERE id = ?')
+      .bind(nextName, nextDesc, cleanUrl, orgId)
+      .run();
     await writeAuditLog(db, {
       orgId,
       userId,
       role,
-      action: 'org.webhook_url.updated',
-      metadata: { webhook_url: cleanUrl },
+      action: 'org.settings.updated',
+      metadata: { name: nextName, webhook_url: cleanUrl },
     });
-    return json({ org_id: orgId, webhook_url: cleanUrl });
+    return json({ org_id: orgId, name: nextName, description: nextDesc, webhook_url: cleanUrl });
+  }
+
+  if (path === '/api/v1/orgs/members' && method === 'GET') {
+    const [membersRes, invitesRes] = await Promise.all([
+      db
+        .prepare('SELECT org_id, user_id, email, role, created_at FROM org_memberships WHERE org_id = ? ORDER BY created_at')
+        .bind(orgId)
+        .all(),
+      role === 'OWNER'
+        ? db
+            .prepare('SELECT org_id, email, role, created_at FROM org_invitations WHERE org_id = ? ORDER BY created_at DESC')
+            .bind(orgId)
+            .all()
+        : Promise.resolve({ results: [] }),
+    ]);
+    return json({
+      org_id: orgId,
+      members: membersRes.results || [],
+      invitations: invitesRes.results || [],
+    });
+  }
+
+  if (path === '/api/v1/orgs/invitations' && method === 'POST') {
+    if (role !== 'OWNER') return json({ detail: 'Forbidden: only OWNER can invite members.' }, 403);
+    const body = await request.json().catch(() => null);
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const inviteRole = String(body?.role || 'REVIEWER').trim().toUpperCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) {
+      return json({ detail: 'Valid email address required.' }, 422);
+    }
+    if (!VALID_ROLES.has(inviteRole)) {
+      return json({ detail: 'Invalid role. Must be OWNER, REVIEWER, or VIEWER.' }, 422);
+    }
+    const now = nowIso();
+    await db
+      .prepare('INSERT OR REPLACE INTO org_invitations (org_id, email, role, created_at) VALUES (?, ?, ?, ?)')
+      .bind(orgId, email, inviteRole, now)
+      .run();
+    await writeAuditLog(db, {
+      orgId,
+      userId,
+      role,
+      action: 'org.member.invited',
+      metadata: { email, invited_role: inviteRole },
+    });
+    return json({ org_id: orgId, email, role: inviteRole, created_at: now }, 201);
+  }
+
+  const invDelMatch = path.match(/^\/api\/v1\/orgs\/invitations\/([^/]+)$/);
+  if (invDelMatch && method === 'DELETE') {
+    if (role !== 'OWNER') return json({ detail: 'Forbidden: only OWNER can revoke invitations.' }, 403);
+    const email = decodeURIComponent(invDelMatch[1]).trim().toLowerCase();
+    const res = await db
+      .prepare('DELETE FROM org_invitations WHERE org_id = ? AND LOWER(email) = ?')
+      .bind(orgId, email)
+      .run();
+    if (!res.meta?.changes) return json({ detail: 'Invitation not found.' }, 404);
+    await writeAuditLog(db, {
+      orgId,
+      userId,
+      role,
+      action: 'org.invitation.revoked',
+      metadata: { email },
+    });
+    return json({ deleted: true, email });
+  }
+
+  const memMatch = path.match(/^\/api\/v1\/orgs\/members\/([^/]+)$/);
+  if (memMatch && (method === 'PATCH' || method === 'DELETE')) {
+    if (role !== 'OWNER') return json({ detail: 'Forbidden: only OWNER can manage members.' }, 403);
+    const targetUserId = decodeURIComponent(memMatch[1]);
+    const target = await db
+      .prepare('SELECT user_id, email, role FROM org_memberships WHERE org_id = ? AND user_id = ?')
+      .bind(orgId, targetUserId)
+      .first();
+    if (!target) return json({ detail: 'Member not found.' }, 404);
+
+    const ownerCountRow = await db
+      .prepare("SELECT COUNT(*) as c FROM org_memberships WHERE org_id = ? AND role = 'OWNER'")
+      .bind(orgId)
+      .first();
+    const ownerCount = Number(ownerCountRow?.c || 0);
+
+    if (method === 'DELETE') {
+      if (target.role === 'OWNER' && ownerCount <= 1) {
+        return json({ detail: 'Cannot remove the last OWNER of an organization.' }, 409);
+      }
+      await db.prepare('DELETE FROM org_memberships WHERE org_id = ? AND user_id = ?').bind(orgId, targetUserId).run();
+      await writeAuditLog(db, {
+        orgId,
+        userId,
+        role,
+        action: 'org.member.removed',
+        metadata: { target_user_id: targetUserId, email: target.email },
+      });
+      return json({ deleted: true, user_id: targetUserId });
+    }
+
+    const body = await request.json().catch(() => null);
+    const nextRole = String(body?.role || '').trim().toUpperCase();
+    if (!VALID_ROLES.has(nextRole)) return json({ detail: 'Invalid role.' }, 422);
+    if (target.role === 'OWNER' && nextRole !== 'OWNER' && ownerCount <= 1) {
+      return json({ detail: 'Cannot demote the last OWNER of an organization.' }, 409);
+    }
+    await db
+      .prepare('UPDATE org_memberships SET role = ? WHERE org_id = ? AND user_id = ?')
+      .bind(nextRole, orgId, targetUserId)
+      .run();
+    await writeAuditLog(db, {
+      orgId,
+      userId,
+      role,
+      action: 'org.member.role_updated',
+      metadata: { target_user_id: targetUserId, previous_role: target.role, next_role: nextRole },
+    });
+    return json({ org_id: orgId, user_id: targetUserId, email: target.email, role: nextRole });
   }
 
   if (path === '/api/v1/audit-logs' && method === 'GET') {
@@ -439,7 +636,7 @@ export async function handleApi(request, env, ctx, { fetchImpl = fetch } = {}) {
             ? ext.document_meta.title
             : ext.vendor_name || r.filename,
         reconciliation_status: rec.overall_status || null,
-        confidence_avg: r.confidence_avg,
+        confidence_avg: r.confidence_avg !== null && Number(r.confidence_avg) >= 0 ? Number(r.confidence_avg) : null,
         latency_ms: r.latency_ms,
         model_name: r.model_name,
         vendor_name: ext.vendor_name || null,
@@ -498,43 +695,56 @@ export async function handleApi(request, env, ctx, { fetchImpl = fetch } = {}) {
     const confAvg = calcConfidenceAvg(result.extracted.field_confidences);
     const now = nowIso();
 
-    await storeOriginalFile(db, env, { orgId, docId, filename, mimeType, rawBytes });
+    try {
+      await storeOriginalFile(db, env, { orgId, docId, filename, mimeType, rawBytes });
 
-    await db.batch([
-      db
-        .prepare(
-          'INSERT INTO documents (id, org_id, filename, mime_type, sha256_hash, byte_size, page_count, status, uploaded_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        )
-        .bind(docId, orgId, filename, mimeType, sha, rawBytes.byteLength, parsed.pages.length, 'READY', userId, now, now),
-      ...parsed.pages.map((p) =>
-        db.prepare('INSERT INTO document_pages (document_id, page_number, text) VALUES (?, ?, ?)').bind(docId, p.page_number, p.text),
-      ),
-      db
-        .prepare(
-          'INSERT INTO document_jobs (id, org_id, document_id, idempotency_key, stage, status, attempts, max_attempts, last_error, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, 3, NULL, ?, ?)',
-        )
-        .bind(shortId('job'), orgId, docId, idemKey, 'COMPLETED', 'COMPLETED', now, now),
-      db
-        .prepare(
-          'INSERT INTO extractions (id, org_id, document_id, model_name, extracted_json, reconciliation_json, confidence_avg, latency_ms, token_usage_json, human_corrected, vendor_tax_id_norm, invoice_number_norm, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)',
-        )
-        .bind(
-          shortId('ext'),
-          orgId,
-          docId,
-          result.model_name,
-          JSON.stringify(result.extracted),
-          JSON.stringify(rec),
-          confAvg,
-          result.latency_ms,
-          result.token_usage ? JSON.stringify(result.token_usage) : null,
-          normalizeKey(result.extracted.vendor_tax_id) || null,
-          normalizeKey(result.extracted.invoice_number) || null,
-          now,
+      await db.batch([
+        db
+          .prepare(
+            'INSERT INTO documents (id, org_id, filename, mime_type, sha256_hash, byte_size, page_count, status, uploaded_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          )
+          .bind(docId, orgId, filename, mimeType, sha, rawBytes.byteLength, parsed.pages.length, 'READY', userId, now, now),
+        ...parsed.pages.map((p) =>
+          db.prepare('INSERT INTO document_pages (document_id, page_number, text) VALUES (?, ?, ?)').bind(docId, p.page_number, p.text),
         ),
-    ]);
+        db
+          .prepare(
+            'INSERT INTO document_jobs (id, org_id, document_id, idempotency_key, stage, status, attempts, max_attempts, last_error, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, 3, NULL, ?, ?)',
+          )
+          .bind(shortId('job'), orgId, docId, idemKey, 'COMPLETED', 'COMPLETED', now, now),
+        db
+          .prepare(
+            'INSERT INTO extractions (id, org_id, document_id, model_name, extracted_json, reconciliation_json, confidence_avg, latency_ms, token_usage_json, human_corrected, vendor_tax_id_norm, invoice_number_norm, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)',
+          )
+          .bind(
+            shortId('ext'),
+            orgId,
+            docId,
+            result.model_name,
+            JSON.stringify(result.extracted),
+            JSON.stringify(rec),
+            confAvg ?? -1,
+            result.latency_ms,
+            result.token_usage ? JSON.stringify(result.token_usage) : '{}',
+            normalizeKey(result.extracted.vendor_tax_id) || null,
+            normalizeKey(result.extracted.invoice_number) || null,
+            now,
+          ),
+      ]);
 
-    await replaceChunksAndVectors(db, env, orgId, docId, parsed.pages);
+      await replaceChunksAndVectors(db, env, orgId, docId, parsed.pages);
+    } catch (uploadErr) {
+      // Roll back partial rows if chunking/indexing fails so no orphan document remains
+      await db.batch([
+        db.prepare('DELETE FROM documents WHERE id = ? AND org_id = ?').bind(docId, orgId),
+        db.prepare('DELETE FROM document_pages WHERE document_id = ?').bind(docId),
+        db.prepare('DELETE FROM document_chunks WHERE document_id = ? AND org_id = ?').bind(docId, orgId),
+        db.prepare('DELETE FROM document_blobs WHERE document_id = ? AND org_id = ?').bind(docId, orgId),
+        db.prepare('DELETE FROM extractions WHERE document_id = ? AND org_id = ?').bind(docId, orgId),
+        db.prepare('DELETE FROM document_jobs WHERE document_id = ? AND org_id = ?').bind(docId, orgId),
+      ]).catch(() => undefined);
+      throw uploadErr;
+    }
     return json(await getDocDetail(db, orgId, docId), 201);
   }
 
@@ -595,6 +805,28 @@ export async function handleApi(request, env, ctx, { fetchImpl = fetch } = {}) {
     }
   }
 
+  const dlMatch = path.match(/^\/api\/v1\/documents\/([^/]+)\/download$/);
+  if (dlMatch && method === 'GET') {
+    const docId = decodeURIComponent(dlMatch[1]);
+    const docRow = await db
+      .prepare('SELECT id, filename, mime_type FROM documents WHERE id = ? AND org_id = ?')
+      .bind(docId, orgId)
+      .first();
+    if (!docRow) return json({ detail: 'Document not found.' }, 404);
+    const stored = await loadOriginalFile(db, env, orgId, docId);
+    if (!stored) return json({ detail: 'Original file blob is not available for this document.' }, 404);
+    const safeFilename = docRow.filename.replace(/["\\\r\n]/g, '_');
+    return new Response(stored.rawBytes, {
+      status: 200,
+      headers: {
+        'Content-Type': stored.mimeType || docRow.mime_type || 'application/octet-stream',
+        'Content-Disposition': `attachment; filename="${safeFilename}"`,
+        'Cache-Control': 'no-store',
+        ...SECURITY_HEADERS,
+      },
+    });
+  }
+
   const extMatch = path.match(/^\/api\/v1\/documents\/([^/]+)\/extraction$/);
   if (extMatch && method === 'PATCH') {
     if (!canEdit) return json({ detail: 'Forbidden: VIEWER role cannot edit.' }, 403);
@@ -650,7 +882,7 @@ export async function handleApi(request, env, ctx, { fetchImpl = fetch } = {}) {
         .bind(
           JSON.stringify(newExt),
           JSON.stringify(rec),
-          confAvg,
+          confAvg ?? -1,
           changed ? 1 : 0,
           normalizeKey(newExt.vendor_tax_id) || null,
           normalizeKey(newExt.invoice_number) || null,
@@ -846,9 +1078,9 @@ export async function handleApi(request, env, ctx, { fetchImpl = fetch } = {}) {
         result.model_name,
         JSON.stringify(result.extracted),
         JSON.stringify(rec),
-        confAvg,
+        confAvg ?? -1,
         result.latency_ms,
-        result.token_usage ? JSON.stringify(result.token_usage) : null,
+        result.token_usage ? JSON.stringify(result.token_usage) : '{}',
         normalizeKey(result.extracted.vendor_tax_id) || null,
         normalizeKey(result.extracted.invoice_number) || null,
         now,
@@ -1141,6 +1373,7 @@ export default {
         return json({ detail: 'Internal server error.' }, 500);
       }
     }
-    return env.ASSETS.fetch(request);
+    const assetRes = await env.ASSETS.fetch(request);
+    return withSecurityHeaders(assetRes);
   },
 };

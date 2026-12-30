@@ -372,8 +372,11 @@ export function extractDeterministic(pages) {
   };
 }
 
-function extractJsonObject(text) {
-  const s = String(text || '').trim();
+function extractJsonObject(rawResp) {
+  if (rawResp && typeof rawResp === 'object' && !Array.isArray(rawResp)) {
+    return rawResp;
+  }
+  const s = String(rawResp || '').trim();
   const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const raw = fenced ? fenced[1].trim() : s;
   const start = raw.indexOf('{');
@@ -542,7 +545,12 @@ export async function generateRagAnswer(env, { query, citations }) {
       temperature: 0.1,
       max_tokens: 512,
     });
-    const text = String(res?.response || '').trim();
+    const text =
+      typeof res?.response === 'string'
+        ? res.response.trim()
+        : res?.response
+          ? JSON.stringify(res.response)
+          : '';
     if (!text) throw new Error('Empty LLM RAG response');
     return {
       answer: text,

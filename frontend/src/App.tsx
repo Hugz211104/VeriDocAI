@@ -10,6 +10,7 @@ import {
   LogOut,
   MessageSquareText,
   Search,
+  Settings,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import {
   api,
+  type AuditLogRecord,
   type AuthPublicConfig,
   type DocumentDetail,
   type DocumentSummary,
@@ -26,6 +28,8 @@ import {
   type ExtractedInvoice,
   type HealthInfo,
   type Organization,
+  type OrgInvitation,
+  type OrgMember,
   type RagCitation,
   type UsageSummary,
   type UserRole,
@@ -34,10 +38,11 @@ import {
 import { SplitViewInspector } from './components/SplitViewInspector';
 import { EvalAndWebhooksPanel } from './components/EvalAndWebhooksPanel';
 import { RagChatPanel } from './components/RagChatPanel';
+import { TeamAndSettingsPanel } from './components/TeamAndSettingsPanel';
 import { AuthGate } from './components/AuthGate';
 import { getInitialLang, MESSAGES, persistLang, type Lang } from './lib/i18n';
 
-type TabKey = 'documents' | 'rag' | 'eval';
+type TabKey = 'documents' | 'rag' | 'eval' | 'settings';
 type FilterKey = 'ALL' | 'INVOICE' | 'REPORT' | 'ERROR' | 'APPROVED';
 
 export function App() {
@@ -49,10 +54,14 @@ export function App() {
   const [authReady, setAuthReady] = useState(false);
   const [supabase, setSupabase] = useState<SupabaseClient | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [isRecovery, setIsRecovery] = useState(false);
 
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [orgId, setOrgId] = useState<string>('');
   const [usage, setUsage] = useState<UsageSummary | null>(null);
+  const [members, setMembers] = useState<OrgMember[]>([]);
+  const [invitations, setInvitations] = useState<OrgInvitation[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
   const [tab, setTab] = useState<TabKey>('documents');
   const [filter, setFilter] = useState<FilterKey>('ALL');
   const [searchQ, setSearchQ] = useState('');
@@ -94,7 +103,8 @@ export function App() {
             setSession(data.session ?? null);
             setAuthReady(true);
           });
-          client.auth.onAuthStateChange((_ev, nextSession) => {
+          client.auth.onAuthStateChange((ev, nextSession) => {
+            if (ev === 'PASSWORD_RECOVERY') setIsRecovery(true);
             setSession(nextSession);
           });
         } else {
@@ -110,7 +120,20 @@ export function App() {
   const activeOrg = useMemo(() => orgs.find((o) => o.id === orgId) ?? orgs[0] ?? null, [orgs, orgId]);
   const role: UserRole = activeOrg?.role ?? 'VIEWER';
 
-  // Fetch authenticated user's organizations (server-scoped via org_memberships)
+  const refreshOrgs = useCallback(
+    async (preferOrgId?: string) => {
+      if (!accessToken) return;
+      const list = await api.orgs(accessToken);
+      setOrgs(list);
+      if (preferOrgId && list.some((o) => o.id === preferOrgId)) {
+        setOrgId(preferOrgId);
+      } else if (list[0]) {
+        setOrgId((prev) => (list.some((o) => o.id === prev) ? prev : list[0]!.id));
+      }
+    },
+    [accessToken],
+  );
+
   useEffect(() => {
     if (!accessToken) {
       setOrgs([]);
@@ -119,34 +142,33 @@ export function App() {
       setDetail(null);
       return;
     }
-    void api
-      .orgs(accessToken)
-      .then((list) => {
-        setOrgs(list);
-        if (list[0]) setOrgId((prev) => (list.some((o) => o.id === prev) ? prev : list[0]!.id));
-      })
-      .catch((err) => {
-        setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.loadWorkspaceError });
-      });
-  }, [accessToken, t.notices.loadWorkspaceError]);
+    void refreshOrgs().catch((err) => {
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.loadWorkspaceError });
+    });
+  }, [accessToken, refreshOrgs, t.notices.loadWorkspaceError]);
 
   const loadWorkspace = useCallback(
     async (targetOrg = orgId, targetRole = role) => {
       if (!accessToken || !targetOrg) return;
       const ctx = { accessToken, orgId: targetOrg };
       try {
-        const [docList, summary, fbList, whList, usageInfo] = await Promise.all([
+        const [docList, summary, fbList, whList, usageInfo, memRes, auditRes] = await Promise.all([
           api.listDocuments(ctx),
           api.evalSummary(ctx),
           api.evalFeedback(ctx),
           targetRole === 'VIEWER' ? Promise.resolve([]) : api.webhookDeliveries(ctx),
           api.usage(ctx),
+          api.listMembers(ctx),
+          targetRole === 'VIEWER' ? Promise.resolve([]) : api.auditLogs(ctx),
         ]);
         setDocs(docList);
         setEvalSummary(summary);
         setFeedback(fbList);
         setDeliveries(whList);
         setUsage(usageInfo);
+        setMembers(memRes.members);
+        setInvitations(memRes.invitations);
+        setAuditLogs(auditRes);
         if (docList.length > 0) {
           const keep = docList.some((d) => d.id === selectedId) ? selectedId! : docList[0]!.id;
           setSelectedId(keep);
@@ -308,6 +330,15 @@ export function App() {
     }
   };
 
+  const handleDownloadOriginal = async () => {
+    if (!detail || !accessToken || !orgId) return;
+    try {
+      await api.downloadOriginalFile({ accessToken, orgId }, detail.id, detail.filename);
+    } catch (err) {
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Download failed' });
+    }
+  };
+
   const handleDelete = async (docId: string, filename: string) => {
     if (!accessToken || !orgId || !window.confirm(t.confirmDelete(filename))) return;
     setBusy(true);
@@ -347,7 +378,7 @@ export function App() {
     setBusy(true);
     setNotice(null);
     try {
-      const res = await api.updateOrgSettings({ accessToken, orgId }, webhookUrl);
+      const res = await api.updateOrgSettings({ accessToken, orgId }, { webhook_url: webhookUrl });
       setOrgs((prev) =>
         prev.map((o) => (o.id === orgId ? { ...o, webhook_url: res.webhook_url } : o)),
       );
@@ -359,16 +390,118 @@ export function App() {
     }
   };
 
+  const handleSaveOrgSettings = async (settings: {
+    name: string;
+    description: string;
+    webhook_url: string | null;
+  }) => {
+    if (!accessToken || !orgId) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await api.updateOrgSettings({ accessToken, orgId }, settings);
+      setOrgs((prev) =>
+        prev.map((o) =>
+          o.id === orgId
+            ? { ...o, name: res.name, description: res.description, webhook_url: res.webhook_url }
+            : o,
+        ),
+      );
+      await loadWorkspace(orgId, role);
+      setNotice({ tone: 'ok', text: t.settings.settingsSavedNotice });
+    } catch (err) {
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : t.notices.webhookSaveFailed });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCreateOrg = async (name: string, description: string) => {
+    if (!accessToken) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const created = await api.createOrg(accessToken, name, description);
+      await refreshOrgs(created.id);
+      setNotice({ tone: 'ok', text: t.settings.orgCreatedNotice(created.name) });
+    } catch (err) {
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Failed to create organization' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleInviteMember = async (email: string, inviteRole: UserRole) => {
+    if (!accessToken || !orgId) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api.inviteMember({ accessToken, orgId }, email, inviteRole);
+      await loadWorkspace(orgId, role);
+      setNotice({ tone: 'ok', text: t.settings.inviteSentNotice(email, inviteRole) });
+    } catch (err) {
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Invite failed' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRevokeInvite = async (email: string) => {
+    if (!accessToken || !orgId) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api.revokeInvitation({ accessToken, orgId }, email);
+      await loadWorkspace(orgId, role);
+      setNotice({ tone: 'ok', text: t.settings.inviteRevokedNotice(email) });
+    } catch (err) {
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Revoke failed' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUpdateRole = async (targetUserId: string, nextRole: UserRole) => {
+    if (!accessToken || !orgId) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api.updateMemberRole({ accessToken, orgId }, targetUserId, nextRole);
+      await loadWorkspace(orgId, role);
+      setNotice({ tone: 'ok', text: t.settings.memberUpdatedNotice });
+    } catch (err) {
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Role update failed' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRemoveMember = async (targetUserId: string) => {
+    if (!accessToken || !orgId) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api.removeMember({ accessToken, orgId }, targetUserId);
+      await loadWorkspace(orgId, role);
+      setNotice({ tone: 'ok', text: t.settings.memberRemovedNotice });
+    } catch (err) {
+      setNotice({ tone: 'err', text: err instanceof Error ? err.message : 'Remove failed' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleSignOut = async () => {
     if (supabase) await supabase.auth.signOut();
     setSession(null);
+    setIsRecovery(false);
   };
 
-  const showDemoBanner = authConfig?.demo_banner_enabled !== false;
+  const showDemoBanner = authConfig?.demo_banner_enabled === true;
 
   return (
     <div
-      className="min-h-screen bg-brand-bg text-brand-ink"
+      className="flex min-h-screen flex-col bg-brand-bg text-brand-ink"
       onDragOver={(e) => {
         e.preventDefault();
         if (session && role !== 'VIEWER') setDragActive(true);
@@ -382,7 +515,7 @@ export function App() {
         if (session) void handleUpload(e.dataTransfer.files?.[0]);
       }}
     >
-      {/* Phase 0: Mandatory Demo Data Warning Banner */}
+      {/* Staging / Demo Banner (disabled in production) */}
       {showDemoBanner && (
         <div
           role="alert"
@@ -400,7 +533,7 @@ export function App() {
           <div className="rounded-2xl border-2 border-dashed border-brand-primary bg-white px-10 py-8 text-center shadow-xl">
             <Upload className="mx-auto h-8 w-8 text-brand-primary" aria-hidden="true" />
             <p className="mt-2 font-mono text-sm font-semibold text-brand-ink">
-              {t.dropPrompt(orgId)}
+              {t.dropPrompt(activeOrg?.name || orgId)}
             </p>
           </div>
         </div>
@@ -452,6 +585,12 @@ export function App() {
                   <ShieldCheck className="h-3.5 w-3.5 text-brand-accent-strong" aria-hidden="true" />
                   {role}
                 </span>
+
+                {session.user?.email && (
+                  <span className="hidden max-w-[180px] truncate text-xs text-brand-muted-ink lg:inline">
+                    {session.user.email}
+                  </span>
+                )}
               </>
             )}
 
@@ -493,229 +632,289 @@ export function App() {
         </div>
       </header>
 
-      {!authReady ? (
-        <div className="py-20 text-center font-mono text-xs text-brand-muted-ink">
-          {t.auth.loadingSession}
-        </div>
-      ) : !session ? (
-        <AuthGate lang={lang} config={authConfig} supabase={supabase} />
-      ) : (
-        <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
-          {/* Primary Tabs & Upload CTA */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <nav
-              aria-label={t.workspaceViewsAria}
-              className="flex flex-wrap items-center gap-1 rounded-xl border border-brand-border bg-white p-1 shadow-sm"
-            >
-              {(
-                [
-                  ['documents', t.tabs.documents, FileSearch],
-                  ['rag', t.tabs.rag, MessageSquareText],
-                  ['eval', t.tabs.eval(feedback.length + deliveries.length), Activity],
-                ] as const
-              ).map(([key, label, Icon]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setTab(key)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-                    tab === key
-                      ? 'bg-brand-primary text-white'
-                      : 'text-brand-muted-ink hover:bg-brand-bg hover:text-brand-ink'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  {label}
-                </button>
-              ))}
-            </nav>
-
-            <div>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".pdf,.txt,.md,.png,.jpg,.jpeg,.docx"
-                className="hidden"
-                onChange={(e) => void handleUpload(e.target.files?.[0])}
-              />
-              <button
-                type="button"
-                disabled={busy || role === 'VIEWER'}
-                onClick={() => fileRef.current?.click()}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand-accent-strong px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:opacity-90 disabled:opacity-40"
-              >
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                {busy ? t.processing : t.upload}
-              </button>
-            </div>
+      <div className="flex-1">
+        {!authReady ? (
+          <div className="py-20 text-center font-mono text-xs text-brand-muted-ink">
+            {t.auth.loadingSession}
           </div>
+        ) : !session || isRecovery ? (
+          <AuthGate
+            lang={lang}
+            config={authConfig}
+            supabase={supabase}
+            isRecovery={isRecovery}
+            onRecoveryComplete={() => setIsRecovery(false)}
+          />
+        ) : (
+          <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+            {/* Primary Tabs & Upload CTA */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <nav
+                aria-label={t.workspaceViewsAria}
+                className="flex flex-wrap items-center gap-1 rounded-xl border border-brand-border bg-white p-1 shadow-sm"
+              >
+                {(
+                  [
+                    ['documents', t.tabs.documents, FileSearch],
+                    ['rag', t.tabs.rag, MessageSquareText],
+                    ['eval', t.tabs.eval(feedback.length + deliveries.length), Activity],
+                    ['settings', t.tabs.settings, Settings],
+                  ] as const
+                ).map(([key, label, Icon]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setTab(key)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                      tab === key
+                        ? 'bg-brand-primary text-white'
+                        : 'text-brand-muted-ink hover:bg-brand-bg hover:text-brand-ink'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {label}
+                  </button>
+                ))}
+              </nav>
 
-          {notice && (
-            <div
-              role="status"
-              className={`rounded-lg border px-4 py-2.5 text-xs font-medium ${
-                notice.tone === 'ok'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                  : 'border-red-200 bg-red-50 text-red-800'
-              }`}
-            >
-              {notice.text}
-            </div>
-          )}
-
-          {tab === 'documents' && (
-            <div className="space-y-4">
-              {/* Search & Filter Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
-                  <Search
-                    className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={searchQ}
-                    onChange={(e) => setSearchQ(e.target.value)}
-                    placeholder={t.filterPlaceholder}
-                    className="h-9 w-full rounded-lg border border-brand-border bg-white pl-8 pr-3 text-xs text-brand-ink placeholder:text-slate-400 focus:border-brand-primary focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex flex-wrap gap-1">
-                  {(['ALL', 'INVOICE', 'REPORT', 'ERROR', 'APPROVED'] as const).map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => setFilter(k)}
-                      className={`cursor-pointer rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors ${
-                        filter === k
-                          ? 'border-brand-primary bg-brand-primary text-white'
-                          : 'border-brand-border bg-white text-brand-muted-ink hover:border-brand-primary hover:text-brand-ink'
-                      }`}
-                    >
-                      {t.filters[k]}
-                    </button>
-                  ))}
-                </div>
+              <div>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".pdf,.txt,.md,.png,.jpg,.jpeg,.docx"
+                  className="hidden"
+                  onChange={(e) => void handleUpload(e.target.files?.[0])}
+                />
+                <button
+                  type="button"
+                  disabled={busy || role === 'VIEWER'}
+                  onClick={() => fileRef.current?.click()}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand-accent-strong px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:opacity-90 disabled:opacity-40"
+                >
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  {busy ? t.processing : t.upload}
+                </button>
               </div>
+            </div>
 
-              {/* Document Queue Strip */}
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredDocs.map((d) => {
-                  const active = d.id === selectedId;
-                  const dType = d.document_type ?? 'INVOICE';
-                  const subtitle = d.display_title || d.vendor_name || t.unclassified;
-                  return (
-                    <div
-                      key={d.id}
-                      className={`flex min-w-0 flex-col justify-between rounded-xl border p-3.5 text-left transition-colors ${
-                        active
-                          ? 'border-brand-primary bg-violet-50 shadow-sm'
-                          : 'border-brand-border bg-white hover:border-brand-secondary'
-                      }`}
-                    >
+            {notice && (
+              <div
+                role="status"
+                className={`rounded-lg border px-4 py-2.5 text-xs font-medium ${
+                  notice.tone === 'ok'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : 'border-red-200 bg-red-50 text-red-800'
+                }`}
+              >
+                {notice.text}
+              </div>
+            )}
+
+            {tab === 'documents' && (
+              <div className="space-y-4">
+                {docs.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-brand-border bg-white p-12 text-center shadow-sm">
+                    <Upload className="mx-auto h-9 w-9 text-brand-primary" aria-hidden="true" />
+                    <h2 className="mt-3 font-mono text-base font-semibold text-brand-ink">
+                      {t.emptyWorkspaceTitle}
+                    </h2>
+                    <p className="mx-auto mt-1.5 max-w-lg text-xs leading-relaxed text-brand-muted-ink">
+                      {t.emptyWorkspaceHint}
+                    </p>
+                    {role !== 'VIEWER' && (
                       <button
                         type="button"
-                        onClick={() => void selectDoc(d.id)}
-                        className="min-w-0 w-full cursor-pointer text-left"
+                        disabled={busy}
+                        onClick={() => fileRef.current?.click()}
+                        className="mt-5 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand-primary px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary-hover disabled:opacity-45"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <p
-                            className="min-w-0 flex-1 truncate text-xs font-semibold text-brand-ink"
-                            title={d.filename}
-                          >
-                            {d.filename}
-                          </p>
-                          {d.reconciliation_status === 'PASS' ? (
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                          ) : d.reconciliation_status === 'WARNING' ? (
-                            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-                          ) : (
-                            <XCircle className="h-4 w-4 shrink-0 text-red-600" />
-                          )}
-                        </div>
-                        <p className="mt-1 truncate text-[11px] text-brand-muted-ink" title={subtitle}>
-                          {subtitle}
-                        </p>
+                        <Upload className="h-4 w-4" aria-hidden="true" />
+                        {t.upload}
                       </button>
-                      <div className="mt-2.5 flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
-                        <span className="truncate font-medium text-brand-ink">
-                          {dType === 'INVOICE' && d.total_amount != null
-                            ? `${d.total_amount.toLocaleString()} ${d.currency ?? 'VND'}`
-                            : t.pageCount(d.page_count)}
-                        </span>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-primary">
-                            {dType}
-                          </span>
-                          <span className="rounded bg-brand-muted px-1.5 py-0.5 text-[10px] font-medium text-brand-muted-ink">
-                            {d.status}
-                          </span>
-                          {role !== 'VIEWER' && (
-                            <button
-                              type="button"
-                              aria-label={t.deleteDocAria(d.filename)}
-                              title={t.deleteDocTitle}
-                              disabled={busy}
-                              onClick={() => void handleDelete(d.id, d.filename)}
-                              className="ml-0.5 cursor-pointer rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
-                          )}
-                        </div>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {/* Search & Filter Bar */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+                        <Search
+                          className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                          aria-hidden="true"
+                        />
+                        <input
+                          type="search"
+                          value={searchQ}
+                          onChange={(e) => setSearchQ(e.target.value)}
+                          placeholder={t.filterPlaceholder}
+                          className="h-9 w-full rounded-lg border border-brand-border bg-white pl-8 pr-3 text-xs text-brand-ink placeholder:text-slate-400 focus:border-brand-primary focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap gap-1">
+                        {(['ALL', 'INVOICE', 'REPORT', 'ERROR', 'APPROVED'] as const).map((k) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => setFilter(k)}
+                            className={`cursor-pointer rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors ${
+                              filter === k
+                                ? 'border-brand-primary bg-brand-primary text-white'
+                                : 'border-brand-border bg-white text-brand-muted-ink hover:border-brand-primary hover:text-brand-ink'
+                            }`}
+                          >
+                            {t.filters[k]}
+                          </button>
+                        ))}
                       </div>
                     </div>
-                  );
-                })}
+
+                    {/* Document Queue Strip */}
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {filteredDocs.map((d) => {
+                        const active = d.id === selectedId;
+                        const dType = d.document_type ?? 'INVOICE';
+                        const subtitle = d.display_title || d.vendor_name || t.unclassified;
+                        return (
+                          <div
+                            key={d.id}
+                            className={`flex min-w-0 flex-col justify-between rounded-xl border p-3.5 text-left transition-colors ${
+                              active
+                                ? 'border-brand-primary bg-violet-50 shadow-sm'
+                                : 'border-brand-border bg-white hover:border-brand-secondary'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => void selectDoc(d.id)}
+                              className="min-w-0 w-full cursor-pointer text-left"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <p
+                                  className="min-w-0 flex-1 truncate text-xs font-semibold text-brand-ink"
+                                  title={d.filename}
+                                >
+                                  {d.filename}
+                                </p>
+                                {d.reconciliation_status === 'PASS' ? (
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                                ) : d.reconciliation_status === 'WARNING' ? (
+                                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                                ) : (
+                                  <XCircle className="h-4 w-4 shrink-0 text-red-600" />
+                                )}
+                              </div>
+                              <p className="mt-1 truncate text-[11px] text-brand-muted-ink" title={subtitle}>
+                                {subtitle}
+                              </p>
+                            </button>
+                            <div className="mt-2.5 flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
+                              <span className="truncate font-medium text-brand-ink">
+                                {dType === 'INVOICE' && d.total_amount != null
+                                  ? `${d.total_amount.toLocaleString()} ${d.currency ?? 'VND'}`
+                                  : t.pageCount(d.page_count)}
+                              </span>
+                              <div className="flex shrink-0 items-center gap-1">
+                                <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-primary">
+                                  {dType}
+                                </span>
+                                <span className="rounded bg-brand-muted px-1.5 py-0.5 text-[10px] font-medium text-brand-muted-ink">
+                                  {d.status}
+                                </span>
+                                {role !== 'VIEWER' && (
+                                  <button
+                                    type="button"
+                                    aria-label={t.deleteDocAria(d.filename)}
+                                    title={t.deleteDocTitle}
+                                    disabled={busy}
+                                    onClick={() => void handleDelete(d.id, d.filename)}
+                                    className="ml-0.5 cursor-pointer rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {detail ? (
+                      <SplitViewInspector
+                        lang={lang}
+                        doc={detail}
+                        role={role}
+                        busy={busy}
+                        jumpTarget={jumpTarget}
+                        onSave={handleSave}
+                        onApprove={handleApprove}
+                        onReopen={handleReopen}
+                        onRetry={handleRetry}
+                        onDownload={handleDownloadOriginal}
+                      />
+                    ) : (
+                      <div className="rounded-xl border border-dashed border-brand-border bg-white p-10 text-center text-sm text-brand-muted-ink">
+                        {t.emptyFilter}
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
+            )}
 
-              {detail ? (
-                <SplitViewInspector
-                  lang={lang}
-                  doc={detail}
-                  role={role}
-                  busy={busy}
-                  jumpTarget={jumpTarget}
-                  onSave={handleSave}
-                  onApprove={handleApprove}
-                  onReopen={handleReopen}
-                  onRetry={handleRetry}
-                />
-              ) : (
-                <div className="rounded-xl border border-dashed border-brand-border bg-white p-10 text-center text-sm text-brand-muted-ink">
-                  {t.emptyFilter}
-                </div>
-              )}
-            </div>
-          )}
+            {tab === 'rag' && (
+              <RagChatPanel
+                lang={lang}
+                accessToken={accessToken}
+                orgId={orgId}
+                docs={docs}
+                onOpenCitation={(c) => void handleOpenCitation(c)}
+              />
+            )}
 
-          {tab === 'rag' && (
-            <RagChatPanel
-              lang={lang}
-              accessToken={accessToken}
-              orgId={orgId}
-              docs={docs}
-              onOpenCitation={(c) => void handleOpenCitation(c)}
-            />
-          )}
+            {tab === 'eval' && (
+              <EvalAndWebhooksPanel
+                lang={lang}
+                role={role}
+                summary={evalSummary}
+                usage={usage}
+                webhookUrl={activeOrg?.webhook_url ?? ''}
+                feedback={feedback}
+                deliveries={deliveries}
+                busy={busy}
+                onSaveWebhookUrl={handleSaveWebhookUrl}
+                onReplay={handleReplay}
+              />
+            )}
 
-          {tab === 'eval' && (
-            <EvalAndWebhooksPanel
-              lang={lang}
-              role={role}
-              summary={evalSummary}
-              usage={usage}
-              webhookUrl={activeOrg?.webhook_url ?? ''}
-              feedback={feedback}
-              deliveries={deliveries}
-              busy={busy}
-              onSaveWebhookUrl={handleSaveWebhookUrl}
-              onReplay={handleReplay}
-            />
-          )}
-        </main>
-      )}
+            {tab === 'settings' && activeOrg && (
+              <TeamAndSettingsPanel
+                lang={lang}
+                org={activeOrg}
+                currentUserId={session.user.id}
+                members={members}
+                invitations={invitations}
+                auditLogs={auditLogs}
+                busy={busy}
+                onCreateOrg={handleCreateOrg}
+                onSaveSettings={handleSaveOrgSettings}
+                onInvite={handleInviteMember}
+                onRevokeInvite={handleRevokeInvite}
+                onUpdateRole={handleUpdateRole}
+                onRemoveMember={handleRemoveMember}
+              />
+            )}
+          </main>
+        )}
+      </div>
+
+      <footer className="mt-12 border-t border-brand-border bg-white/80">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-[11px] text-brand-muted-ink sm:px-6">
+          <span>{t.footerLeft}</span>
+          <span className="font-mono">{t.footerRight}</span>
+        </div>
+      </footer>
     </div>
   );
 }

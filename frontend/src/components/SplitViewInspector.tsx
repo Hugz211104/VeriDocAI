@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   ExternalLink,
   FileText,
   Lock,
@@ -34,6 +35,7 @@ interface SplitViewInspectorProps {
   onApprove: (forceOverride: boolean) => Promise<void>;
   onReopen: (reason: string) => Promise<void>;
   onRetry: () => Promise<void>;
+  onDownload: () => Promise<void>;
 }
 
 const STATUS_STYLE: Record<ReconciliationStatus, string> = {
@@ -58,6 +60,7 @@ export function SplitViewInspector({
   onApprove,
   onReopen,
   onRetry,
+  onDownload,
 }: SplitViewInspectorProps) {
   const t = MESSAGES[lang].inspector;
   const pageCountLabel = MESSAGES[lang].pageCount;
@@ -158,6 +161,15 @@ export function SplitViewInspector({
                 SHA-256: {doc.sha256_hash.slice(0, 14)}… · {pageCountLabel(totalPages)}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => void onDownload()}
+              title={t.downloadOriginal}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-brand-border bg-white px-2 py-1 text-[11px] font-medium text-brand-ink transition-colors hover:border-brand-primary hover:text-brand-primary"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">{t.downloadOriginal}</span>
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

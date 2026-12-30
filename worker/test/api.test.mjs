@@ -570,4 +570,81 @@ describe('VeriDoc AI Production Hardening Suite (Phases 0–4)', () => {
     );
     assert.equal(blockedRag.status, 429);
   });
+
+  it('Production: creates orgs, invites & claims members, enforces last-OWNER guard, downloads original file, and sends security headers', async () => {
+    // 1. Create a new organization as User A
+    const createOrgRes = await handleApi(
+      new Request('https://veridoc.test/api/v1/orgs', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tokenOwnerA}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Delta Logistics JSC', description: 'Production tenant' }),
+      }),
+      env,
+    );
+    assert.equal(createOrgRes.status, 201);
+    assert.equal(createOrgRes.headers.get('X-Frame-Options'), 'DENY');
+    assert.equal(createOrgRes.headers.get('X-Content-Type-Options'), 'nosniff');
+    const newOrg = await createOrgRes.json();
+    assert.equal(newOrg.role, 'OWNER');
+
+    // 2. Invite a new teammate by email as REVIEWER
+    const invRes = await handleApi(
+      new Request(`https://veridoc.test/api/v1/orgs/invitations?org_id=${newOrg.id}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tokenOwnerA}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'teammate@delta.vn', role: 'REVIEWER' }),
+      }),
+      env,
+    );
+    assert.equal(invRes.status, 201);
+
+    // 3. New teammate signs in with verified JWT -> automatically claims invitation in /api/v1/orgs
+    const tokenTeammate = await signer.signJwt({ sub: 'user-teammate', email: 'teammate@delta.vn' });
+    const orgsMate = await handleApi(
+      new Request('https://veridoc.test/api/v1/orgs', {
+        headers: { Authorization: `Bearer ${tokenTeammate}` },
+      }),
+      env,
+    );
+    const mateOrgs = await orgsMate.json();
+    assert.ok(mateOrgs.some((o) => o.id === newOrg.id && o.role === 'REVIEWER'));
+
+    // 4. Cannot demote or remove the last OWNER
+    const demoteLast = await handleApi(
+      new Request(`https://veridoc.test/api/v1/orgs/members/user-a-owner?org_id=${newOrg.id}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${tokenOwnerA}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: 'REVIEWER' }),
+      }),
+      env,
+    );
+    assert.equal(demoteLast.status, 409);
+
+    // 5. Upload & download original file bytes intact
+    const content = makeInvoiceText({ vendor: 'Delta Print', taxId: '0319990001', invNo: 'DLT-01' });
+    const up = await handleApi(
+      makeUploadRequest(`https://veridoc.test/api/v1/documents?org_id=${newOrg.id}`, tokenTeammate, 'delta.txt', content),
+      env,
+    );
+    assert.equal(up.status, 201);
+    const doc = await up.json();
+    const dl = await handleApi(
+      new Request(`https://veridoc.test/api/v1/documents/${doc.id}/download?org_id=${newOrg.id}`, {
+        headers: { Authorization: `Bearer ${tokenTeammate}` },
+      }),
+      env,
+    );
+    assert.equal(dl.status, 200);
+    assert.equal(await dl.text(), content);
+
+    // 6. Remove teammate as OWNER
+    const rmRes = await handleApi(
+      new Request(`https://veridoc.test/api/v1/orgs/members/user-teammate?org_id=${newOrg.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${tokenOwnerA}` },
+      }),
+      env,
+    );
+    assert.equal(rmRes.status, 200);
+  });
 });

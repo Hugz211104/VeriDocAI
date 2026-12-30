@@ -17,7 +17,7 @@
   },
   "vars": {
     "ENVIRONMENT": "production",
-    "DEMO_BANNER_ENABLED": "true",
+    "DEMO_BANNER_ENABLED": "false",
     "AUTH_PROVIDER": "supabase"
   },
   "ai": {

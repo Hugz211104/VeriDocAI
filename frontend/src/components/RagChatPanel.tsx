@@ -37,9 +37,18 @@ export function RagChatPanel({ lang, accessToken, orgId, docs, onOpenCitation }:
   const [error, setError] = useState<string | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
 
-  const suggestions = docs.some((d) => d.document_type === 'REPORT')
-    ? t.suggestionsReport
-    : t.suggestionsDefault;
+  const suggestions = docs.length > 0
+    ? [
+        ...docs
+          .slice(0, 2)
+          .map((d) =>
+            lang === 'vi'
+              ? `Tóm tắt nội dung chính và số liệu của ${d.filename}`
+              : `Summarize key fields and amounts in ${d.filename}`,
+          ),
+        t.suggestionsGeneric[0],
+      ]
+    : t.suggestionsGeneric;
 
   const runQuery = async (text: string) => {
     const clean = text.trim();

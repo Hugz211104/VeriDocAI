@@ -68,6 +68,27 @@ export interface AuditLogRecord {
   created_at: string;
 }
 
+export interface OrgMember {
+  org_id: string;
+  user_id: string;
+  email: string;
+  role: UserRole;
+  created_at: string;
+}
+
+export interface OrgInvitation {
+  org_id: string;
+  email: string;
+  role: UserRole;
+  created_at: string;
+}
+
+export interface OrgMembersResponse {
+  org_id: string;
+  members: OrgMember[];
+  invitations: OrgInvitation[];
+}
+
 export interface LineItem {
   description: string;
   quantity: number;
@@ -284,14 +305,75 @@ export const api = {
   authConfig: () => apiFetch<AuthPublicConfig>('/api/v1/auth/config'),
   me: (accessToken: string) => apiFetch<AuthMe>('/api/v1/auth/me', { accessToken }),
   orgs: (accessToken: string) => apiFetch<Organization[]>('/api/v1/orgs', { accessToken }),
+  createOrg: (accessToken: string, name: string, description?: string) =>
+    apiFetch<Organization>('/api/v1/orgs', { accessToken }, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, description }),
+    }),
   usage: (ctx: RequestCtx) => apiFetch<UsageSummary>('/api/v1/usage', ctx),
   auditLogs: (ctx: RequestCtx) => apiFetch<AuditLogRecord[]>('/api/v1/audit-logs', ctx),
-  updateOrgSettings: (ctx: RequestCtx, webhookUrl: string | null) =>
-    apiFetch<{ org_id: string; webhook_url: string | null }>('/api/v1/orgs/settings', ctx, {
-      method: 'PUT',
+  listMembers: (ctx: RequestCtx) => apiFetch<OrgMembersResponse>('/api/v1/orgs/members', ctx),
+  inviteMember: (ctx: RequestCtx, email: string, role: UserRole) =>
+    apiFetch<OrgInvitation>('/api/v1/orgs/invitations', ctx, {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ webhook_url: webhookUrl }),
+      body: JSON.stringify({ email, role }),
     }),
+  revokeInvitation: (ctx: RequestCtx, email: string) =>
+    apiFetch<{ deleted: boolean; email: string }>(
+      `/api/v1/orgs/invitations/${encodeURIComponent(email)}`,
+      ctx,
+      { method: 'DELETE' },
+    ),
+  updateMemberRole: (ctx: RequestCtx, userId: string, role: UserRole) =>
+    apiFetch<OrgMember>(
+      `/api/v1/orgs/members/${encodeURIComponent(userId)}`,
+      ctx,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role }),
+      },
+    ),
+  removeMember: (ctx: RequestCtx, userId: string) =>
+    apiFetch<{ deleted: boolean; user_id: string }>(
+      `/api/v1/orgs/members/${encodeURIComponent(userId)}`,
+      ctx,
+      { method: 'DELETE' },
+    ),
+  updateOrgSettings: (
+    ctx: RequestCtx,
+    settings: { name?: string; description?: string; webhook_url?: string | null },
+  ) =>
+    apiFetch<{ org_id: string; name: string; description: string; webhook_url: string | null }>(
+      '/api/v1/orgs/settings',
+      ctx,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings),
+      },
+    ),
+  downloadOriginalFile: async (ctx: RequestCtx, docId: string, filename: string) => {
+    const headers = new Headers();
+    if (ctx.accessToken) headers.set('Authorization', `Bearer ${ctx.accessToken}`);
+    const url = `${API_BASE}${withOrgQuery(`/api/v1/documents/${encodeURIComponent(docId)}/download`, ctx.orgId)}`;
+    const res = await fetch(url, { headers });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new Error(body?.detail || `HTTP ${res.status}`);
+    }
+    const blob = await res.blob();
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(objUrl);
+  },
   listDocuments: (ctx: RequestCtx) => apiFetch<DocumentSummary[]>('/api/v1/documents', ctx),
   getDocument: (ctx: RequestCtx, docId: string) =>
     apiFetch<DocumentDetail>(`/api/v1/documents/${encodeURIComponent(docId)}`, ctx),
