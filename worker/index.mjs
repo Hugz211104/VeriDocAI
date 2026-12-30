@@ -347,7 +347,7 @@ export async function handleApi(request, env, ctx, { fetchImpl = fetch } = {}) {
   await ensureSchema(db);
 
   // Public unauthenticated endpoints (health & public auth provider config only)
-  if (path === '/api/v1/health' && method === 'GET') {
+  if (path === '/api/v1/health' && (method === 'GET' || method === 'HEAD')) {
     return json({
       status: 'ok',
       service: 'VeriDoc AI API',
